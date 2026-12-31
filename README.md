@@ -67,3 +67,11 @@ Kommentatorar, rivalar og passasjerar snakkar ei blanding av sogndalsmål og nyn
 
 ## Om spelet
 Alt er laga i kode: grafikk, lyd og musikk. Spelet brukar ingen namn, grafikk, lyd eller kode frå andre spel, og ingen eksterne fontar, bilete eller tenester. Stader og turmål er *stiliserte* og ikkje fotorealistiske. Namn og fakta er sjekka mot opne kjelder (`research/elementtabell.md`). **Rødekorspulken er ei tolking** og er merkt *usikker* der.
+
+## Lisens og forbehald
+
+Koden er lisensiert under [MIT-lisensen](LICENSE). Spelet er bygt av KI ut frå eit samla prompt og testa som beskrive i `RAPPORT.md`.
+
+Rindabotn Rampage er eit uavhengig hobbyprosjekt og **er ikkje knytt til Sogndal Skisenter, Sogndal Fotball eller andre nemnde organisasjonar**. Namn og uttrykk brukast som lokalt særpreg, med kjelder i `research/`. Alle figurar, lydar og grafikk er laga i kode. Spelet sender ikkje data ut av eininga, og eit eventuelt selfie blir berre lagra lokalt.
+
+*Spel, ikkje turplanlegging. Sjekk varsom.no før ekte fjellturar.*
