@@ -196,7 +196,7 @@ def E6_energy_continue_rampage(br):
     for i in range(600):
         before = c.ev('[window.__rr.sess().cur.cp, window.__rr.sess().cur.timeLeft]'); c.ev('window.__rr.step(5)'); after = c.ev('[window.__rr.sess().cur.cp, window.__rr.sess().cur.timeLeft, window.__rr.sess().cur.T.cpBonus]')
         if after[0] > before[0]: break
-    check(after[0] >= 1 and after[1] - before[1] > after[2] - 0.2, f'sjekkpunkt gir tidsbonus: {before} → {after}'); check(c.ev('window.__rr.R.shouts.some(s=>s.str==="CHECKPOINT!")'), 'CHECKPOINT!-effekt'); c.shot('sjekkpunkt', 'e6')
+    check(after[0] >= 1 and after[1] - before[1] > after[2] - 0.2, f'sjekkpunkt gir tidsbonus: {before} → {after}'); check(c.ev('(()=>{const R=window.__rr.R; return !!((R.curB && R.curB.str==="CHECKPOINT!") || R.bq.some(s=>s.str==="CHECKPOINT!"))})()'), 'CHECKPOINT!-effekt'); c.shot('sjekkpunkt', 'e6')
     # Rampage: måler og aktivering med dobbel touch (to fingrar, begge halvdelar, to gongar)
     c.ev('window.__rr.auto(null); window.__rr.startFree("holen")'); c.ev('window.__rr.inject({next:true}); window.__rr.step(120)'); c.ev('window.__rr.sess().cur.meter = 100; window.__rr.sess().cur.invuln = 99'); c.ev('window.__rr.step(10)')
     check(c.pg.is_visible('#btnRamp'), 'RAMPAGE-knapp når måleren er full')
@@ -311,18 +311,21 @@ def E8_score_card(br):
 def E9_offline_storage_settings(br):
     """Offline (service worker), lagring/lasting, innstillingar, selfie lagra berre lokalt, relative stiar i undermappe."""
     c = Ctx(br); c.go(); check(c.ev('navigator.serviceWorker.ready.then(r => !!r.active)'), 'service worker aktiv')
-    keys = c.ev('caches.keys()'); check(keys == ['rindabotn-rampage-v3'], f'cache: {keys}'); n = c.ev('caches.open("rindabotn-rampage-v3").then(c=>c.keys()).then(k=>k.length)'); check(n >= 10, f'precache har {n} filer')
+    keys = c.ev('caches.keys()'); check(keys == ['rindabotn-rampage-v4'], f'cache: {keys}'); n = c.ev('caches.open("rindabotn-rampage-v4").then(c=>c.keys()).then(k=>k.length)'); check(n >= 10, f'precache har {n} filer')
     c.pg.reload(); c.pg.wait_for_function('window.__rr'); c.pg.wait_for_function('navigator.serviceWorker.controller !== null')
     # innstillingar
     c.pg.click('[data-act=settings]'); st0 = c.ev('window.__rr.set()')
     TOG = ('crt', 'reduceFx', 'ghost', 'haptics', 'music', 'sfx', 'guide', 'left', 'slowmo', 'cb')
-    for key in TOG: c.pg.click(f'[data-act=toggle][data-key={key}]')
-    check(c.ev('document.querySelector("[data-key=crt]").getAttribute("aria-pressed")') == 'false', 'aria-pressed følgjer tilstand')
+    TABS = {'crt': 'grafikk', 'ghost': 'grafikk', 'reduceFx': 'tilgjenge', 'cb': 'tilgjenge', 'guide': 'tilgjenge', 'slowmo': 'tilgjenge', 'haptics': 'lyd', 'music': 'lyd', 'sfx': 'lyd', 'left': 'kontroll'}
+    def tog(key): c.pg.click(f'[data-act=setTab][data-tab={TABS[key]}]'); c.pg.click(f'[data-act=toggle][data-key={key}]')
+    for key in TOG: tog(key)
+    c.pg.click('[data-act=setTab][data-tab=grafikk]'); check(c.ev('document.querySelector("[data-key=crt]").getAttribute("aria-pressed")') == 'true', 'aria-pressed følgjer tilstand (CRT er av som standard, slått på av testen)')
     st1 = c.ev('window.__rr.set()'); check(all(st1[k] != st0[k] for k in TOG), f'alle innstillingar kan veksle: {[k for k in TOG if st1[k]==st0[k]]}')
-    c.pg.click('[data-act=setval][data-key=ctlmode][data-val=one]'); check(c.ev('window.__rr.set().oneButton') is True, 'Éin-knapp via kontrollval'); c.pg.click('[data-act=setval][data-key=ctlmode][data-val=buttons]'); check(c.ev('window.__rr.set().oneButton') is False and c.ev('window.__rr.set().ctl') == 'buttons', 'Knappar via kontrollval')
-    c.pg.click('[data-act=toggle][data-key=left]'); c.pg.click('[data-act=toggle][data-key=cb]')
-    check(c.ev('!document.getElementById("stage").classList.contains("crt")') and c.ev('document.body.classList.contains("reduce")'), 'CRT-filter av og redusert effekt på'); c.shot('innstillingar', 'e9')
-    # selfie (lokalt)
+    c.pg.click('[data-act=setTab][data-tab=kontroll]'); c.pg.click('[data-act=setval][data-key=ctlmode][data-val=one]'); check(c.ev('window.__rr.set().oneButton') is True, 'Éin-knapp via kontrollval'); c.pg.click('[data-act=setval][data-key=ctlmode][data-val=buttons]'); check(c.ev('window.__rr.set().oneButton') is False and c.ev('window.__rr.set().ctl') == 'buttons', 'Knappar via kontrollval')
+    tog('left'); tog('cb')
+    check(c.ev('document.getElementById("stage").classList.contains("crt")') and c.ev('document.body.classList.contains("reduce")'), 'CRT-filter på (v2.1: av som standard, slått på av brukaren) og redusert effekt på'); c.shot('innstillingar', 'e9')
+    # selfie (lokalt): kontrollen ligg i Data-fana
+    c.pg.click('[data-act=setTab][data-tab=data]')
     c.pg.set_input_files('#selfieFile', {'name': 'meg.png', 'mimeType': 'image/png', 'buffer': png(64, 48, [200, 40, 40, 255])}); c.pg.wait_for_function('window.__rr.store.selfie() !== null'); url = c.ev('window.__rr.store.selfie()'); check(url.startswith('data:image/png'), 'selfie lagra som lokal PNG')
     # fil som ikkje er bilete
     c.pg.set_input_files('#selfieFile', {'name': 'a.txt', 'mimeType': 'text/plain', 'buffer': b'hei'}); c.pg.wait_for_timeout(150); check('IKKJE' in c.ev('document.getElementById("toast").textContent').upper(), 'venleg melding for feil filtype')
@@ -331,7 +334,7 @@ def E9_offline_storage_settings(br):
     c.ev('window.__rr.prog().tricks'); c.ev('window.__rr.setProg({tricks: 33, gold: 1})'); c.ev('window.__rr.store.addScore("total", {n:"ABC", s: 5000, t: 0, d: "x"})')
     # offline
     c.ctx.ctx if False else None; c.ctx.set_offline(True); c.pg.reload(); c.pg.wait_for_function('window.__rr', timeout=15000)
-    check(c.st()['mode'] == 'attract', 'laster offline'); check(c.ev('window.__rr.set().crt') is False and c.ev('window.__rr.prog().tricks') == 33, 'innstillingar og framdrift overlever offline reload'); check(c.ev('window.__rr.store.scores("total")[0].n') == 'ABC', 'toppliste offline')
+    check(c.st()['mode'] == 'attract', 'laster offline'); check(c.ev('window.__rr.set().crt') is True and c.ev('window.__rr.prog().tricks') == 33, 'innstillingar og framdrift overlever offline reload'); check(c.ev('window.__rr.store.scores("total")[0].n') == 'ABC', 'toppliste offline')
     check(c.ev('window.__rr.store.selfie()') is not None, 'selfie finst etter reload (berre lokalt)')
     c.ev('window.__rr.manual(true); window.__rr.seed(3); window.__rr.startRound()'); c.ev('window.__rr.inject({next:true}); window.__rr.step(600)'); s = c.st(); check(s['mode'] == 'play' and s['phase'] == 'play' and s['score'] > 0, f'spelbart offline: {s}'); c.shot('offline', 'e9')
     check(c.ev('document.querySelector("link[rel=manifest]").getAttribute("href")') == 'manifest.webmanifest', 'relativ manifest-sti'); check(not c.external, 'ingen eksterne førespurnader: ' + str(c.external[:2]))
@@ -388,34 +391,47 @@ def E11_controls_physics(br):
     return {'tuck': round(vt), 'oppreist': round(vu)}
 @test
 def E16_buttons_multitouch(br):
-    """A1: ekte multitouch (CDP) på knappane: hopp + triks samstundes, grab + flip, retning på 360, ingen knapp stel touch, størrelse ≥ 56 px, venstrehendt, aktiv/ikkje aktiv."""
+    """A1 (v2.1): ekte multitouch (CDP). Ingen HOPP-knapp. Trykk BACKFLIP på bakken = pop + backflip, GRAB på bakken = pop med grab utan rotasjon, 360 + ◄/► gir retning,
+    ingen knapp stel touch, TUCK (høgre tommel) + ▲ (venstre) samstundes, rail: GRAB = trick og BACKFLIP = pop av. Storleik ≥ 56 px, venstrehendt, lufttilstand på triksknappane."""
     c = Ctx(br); c.go(); start_play(c); cdp = c.ctx.new_cdp_session(c.pg); st = {}
     check(c.ev('!document.getElementById("pad").hidden'), 'knappane er synlege i landskap (standard)')
+    check(c.ev('document.querySelector("[data-btn=jump]") === null') and c.ev('Array.from(document.querySelectorAll(".pb")).every(b => !/^HOPP$/i.test(b.firstElementChild ? b.firstElementChild.textContent.trim() : b.textContent.trim()))'), 'ingen HOPP-knapp i DOM (GRAB har underteksten «HOPP» fordi han òg er «berre hopp»)')
     P = lambda n: btn_c(c, n)
     small = c.ev('Array.from(document.querySelectorAll(".pb")).filter(b => b.offsetParent && (b.getBoundingClientRect().width < 56 || b.getBoundingClientRect().height < 56)).map(b => b.dataset.btn)'); check(not small, f'alle knappar er minst 56 CSS-px: {small}')
-    off = c.ev('Array.from(document.querySelectorAll("[data-trk]")).every(b => b.classList.contains("off"))'); check(off, 'triksknappar er «ikkje aktive» på bakken')
+    check(c.ev('Array.from(document.querySelectorAll("[data-trk]")).every(b => !b.classList.contains("off") && getComputedStyle(b).opacity === "1")'), 'triksknappane ser innbydande ut på bakken (ingen «ikkje aktiv»-skravur)')
+    check(c.ev('Array.from(document.querySelectorAll("[data-trk]")).every(b => parseFloat(getComputedStyle(b).fontSize) >= 11 || b.querySelector("s,i"))'), 'tekst minst 11 CSS-px')
     c.shot('knappar_bakke', 'e16')
-    # 1) hopp og backflip samstundes
-    touch_set(c, cdp, st, {'jump': P('jump'), 'back': P('back')}); c.ev('window.__rr.step(3)'); r = c.ev('(()=>{const k=window.__rr.sess().cur; return [k.air, k.mv.length, k.mv[0] && k.mv[0].k]})()'); check(r[0] and r[1] == 1 and r[2] == 'B', f'hopp + backflip samstundes: {r}')
-    c.ev('window.__rr.step(10)'); active = c.ev('Array.from(document.querySelectorAll("[data-trk]")).every(b => !b.classList.contains("off"))'); check(active, 'triksknappar er aktive i lufta'); c.shot('knappar_luft', 'e16')
+    # 1) trykk BACKFLIP på bakken = pop + backflip (ingen eigen hopp-knapp)
+    touch_set(c, cdp, st, {'back': P('back')}); c.ev('window.__rr.step(4)'); r = c.ev('(()=>{const k=window.__rr.sess().cur; return [k.air, k.mv.length, k.mv[0] && k.mv[0].k]})()'); check(r[0] and r[1] == 1 and r[2] == 'B', f'BACKFLIP på bakken = pop + backflip: {r}')
+    c.ev('window.__rr.step(10)'); check(c.ev('Array.from(document.querySelectorAll("[data-trk]")).every(b => b.classList.contains("air"))'), 'lufttilstand: triksknappane er framheva i lufta'); c.shot('knappar_luft', 'e16')
     touch_set(c, cdp, st, {}); c.ev('window.__rr.step(80)')
-    # 2) grab + flip
-    start_play(c); st = {}; touch_set(c, cdp, st, {'jump': P('jump')}); c.ev('window.__rr.step(4)'); touch_set(c, cdp, st, {'jump': P('jump'), 'grab': P('grab')}); c.ev('window.__rr.step(3)'); touch_set(c, cdp, st, {'jump': P('jump'), 'grab': P('grab'), 'front': P('front')}); c.ev('window.__rr.step(3)')
-    r = c.ev('(()=>{const k=window.__rr.sess().cur; return [k.grabT > 0, k.mv.length, k.mv[0] && k.mv[0].k]})()'); check(r[0] and r[1] == 1 and r[2] == 'F', f'grab + frontflip: {r}')
-    touch_set(c, cdp, st, {'jump': P('jump'), 'grab': P('grab')}); c.ev('window.__rr.step(2)'); held = c.ev('Array.from(window.__rr.input.ab.held)'); check('grab' in held and 'jump' in held and 'front' not in held, f'sleppe flipp-knappen påverkar ikkje dei andre: {held}'); touch_set(c, cdp, st, {}); c.ev('window.__rr.step(60)'); check(c.ev('window.__rr.input.ab.held.size') == 0, 'alle knappar sleppe')
-    # 3) retning på 360
+    # 2) GRAB på bakken = pop med grab, utan rotasjon
+    start_play(c); st = {}; touch_set(c, cdp, st, {'grab': P('grab')}); c.ev('window.__rr.step(4)'); r = c.ev('(()=>{const k=window.__rr.sess().cur; return [k.air, k.mv.length, k.grabT > 0]})()'); check(r[0] and r[1] == 0 and r[2], f'GRAB på bakken = pop med grab utan rotasjon: {r}'); touch_set(c, cdp, st, {}); c.ev('window.__rr.step(80)')
+    # 3) retning på 360 (pop + 360 frå bakken): ◄ / ► / ingen
     dirs = {}
-    for name, pts in (('left', {'left': P('left'), 'jump': P('jump')}), ('right', {'right': P('right'), 'jump': P('jump')}), ('none', {'jump': P('jump')})):
-        start_play(c); st = {}; touch_set(c, cdp, st, pts); c.ev('window.__rr.step(4)'); touch_set(c, cdp, st, {**pts, 'spin': P('spin')}); c.ev('window.__rr.step(2)'); dirs[name] = c.ev('window.__rr.sess().cur.mv[0] && window.__rr.sess().cur.mv[0].dir'); touch_set(c, cdp, st, {}); c.ev('window.__rr.step(80)')
+    for name, pts in (('left', {'left': P('left')}), ('right', {'right': P('right')}), ('none', {})):
+        start_play(c); st = {}; touch_set(c, cdp, st, pts); c.ev('window.__rr.step(2)'); touch_set(c, cdp, st, {**pts, 'spin': P('spin')}); c.ev('window.__rr.step(4)'); dirs[name] = c.ev('window.__rr.sess().cur.mv[0] && window.__rr.sess().cur.mv[0].dir'); touch_set(c, cdp, st, {}); c.ev('window.__rr.step(80)')
     check(dirs == {'left': -1, 'right': 1, 'none': 1}, f'360 går i retninga du sist styrde, utan retning mot høgre: {dirs}')
-    # 4) ingen knapp stel touch: hald HOPP og TUCK, slepp TUCK
-    start_play(c); st = {}; touch_set(c, cdp, st, {'jump': P('jump'), 'tuck': P('tuck')}); c.ev('window.__rr.step(2)'); touch_set(c, cdp, st, {'jump': P('jump')}); c.ev('window.__rr.step(2)'); held = c.ev('Array.from(window.__rr.input.ab.held)'); check(held == ['jump'], f'multitouch: knappane stel ikkje frå kvarandre: {held}'); touch_set(c, cdp, st, {})
-    # 5) venstrehendt og storleik
-    c.ev('window.__rr.setSet({left:true})'); c.ev('window.__rr.step(10)'); xl = c.ev('document.getElementById("padL").getBoundingClientRect().left'); xr = c.ev('document.getElementById("padR").getBoundingClientRect().left'); check(xl > xr, f'venstrehendt speglar oppsettet: {xl} > {xr}'); c.shot('venstrehendt', 'e16'); c.ev('window.__rr.setSet({left:false})')
+    check(c.ev('document.querySelector("[data-btn=spin] i").textContent') in ('◄', '►'), '360-knappen viser retning')
+    # 4) ingen knapp stel touch
+    start_play(c); st = {}; touch_set(c, cdp, st, {'grab': P('grab'), 'tuck': P('tuck')}); c.ev('window.__rr.step(2)'); touch_set(c, cdp, st, {'grab': P('grab')}); c.ev('window.__rr.step(2)'); held = c.ev('Array.from(window.__rr.input.ab.held)'); check(held == ['grab'], f'multitouch: knappane stel ikkje frå kvarandre: {held}'); touch_set(c, cdp, st, {})
+    # 5) TUCK med høgre tommel + ▲ med venstre samtidig
+    start_play(c); st = {}; l0 = c.ev('window.__rr.sess().cur.laneTo'); touch_set(c, cdp, st, {'tuck': P('tuck'), 'up': P('up')}); c.ev('window.__rr.step(6)'); r = c.ev('(()=>{const k=window.__rr.sess().cur; return [k.tuck, k.laneTo]})()'); check(r[0] is True and r[1] == l0 + 1, f'TUCK halden med høgre tommel + ▲ på venstre samstundes: {r}'); touch_set(c, cdp, st, {})
+    # 6) rail: GRAB = rail-trick, BACKFLIP = pop av
+    c.ev('window.__rr.startFree("park"); window.__rr.inject({next:true}); window.__rr.step(95)')
+    def on_rail():
+        c.ev("""(()=>{const s=window.__rr.sess(), r=s.cur, T=r.T, rl=T.rails.find(x=>x.d.len>=300)||T.rails[0]; r.invuln=9999; r.pi=r.oi=r.rli=r.di=1e9; r.grind=null; r.mv=[]; r.mvI=0; r.x=rl.x+40; r.lp=r.laneFrom=r.laneTo=rl.lane; r.laneP=1; r.vx=250; r.vy=60; r.air=true; r.stun=0; r.y=T.gAt(r.x,r.lp)-(rl.d.h0)-6; r.railSkip=-1; window.__rr.step(1); window.__rr.step(14);})()""")
+    on_rail(); check(c.ev('!!window.__rr.sess().cur.grind'), 'på rail'); t0 = c.ev('window.__rr.sess().cur.tricks'); st = {}
+    touch_set(c, cdp, st, {'grab': P('grab')}); c.ev('window.__rr.step(2)'); t1 = c.ev('window.__rr.sess().cur.tricks'); check(t1 > t0, f'rail: GRAB = rail-trick ({t0} → {t1})'); touch_set(c, cdp, st, {}); c.ev('window.__rr.step(40)')
+    on_rail(); st = {}; touch_set(c, cdp, st, {'back': P('back')}); c.ev('window.__rr.step(5)'); r = c.ev('(()=>{const k=window.__rr.sess().cur; return [!!k.grind, k.air, k.mv.length, k.mv[0] && k.mv[0].k]})()'); check(r[0] is False and r[1] and r[2] == 1 and r[3] == 'B', f'rail: BACKFLIP = pop av med flippen køa: {r}'); touch_set(c, cdp, st, {}); c.ev('window.__rr.step(80)')
+    # 7) venstrehendt og storleik
+    start_play(c)
+    c.ev('window.__rr.setSet({left:true})'); c.ev('window.__rr.step(10)'); xl = c.ev('document.getElementById("padL").getBoundingClientRect().left'); xr = c.ev('document.getElementById("padR").getBoundingClientRect().left'); check(xl > xr, f'venstrehendt speglar oppsettet: {xl} > {xr}'); tk = c.ev('document.querySelector("[data-btn=tuck]").getBoundingClientRect().left'); gb = c.ev('document.querySelector("[data-btn=grab]").getBoundingClientRect().right'); check(tk > gb, 'venstrehendt speglar òg TUCK (til høgre for GRAB)'); c.shot('venstrehendt', 'e16'); c.ev('window.__rr.setSet({left:false})')
     sz = {}
-    for s_ in ('S', 'M', 'L'): c.ev('window.__rr.setSet({bsize:"%s"})' % s_); c.ev('window.__rr.step(10)'); sz[s_] = c.ev('document.querySelector("[data-btn=back]").getBoundingClientRect().width')
-    check(sz['S'] >= 56 and sz['S'] < sz['M'] < sz['L'], f'knappestorleik S/M/L: {sz}'); c.ev('window.__rr.setSet({bsize:"M",bop:0.3})'); op = c.ev('getComputedStyle(document.getElementById("pad")).getPropertyValue("--bop")'); check(abs(float(op) - 0.3) < 0.01, 'gjennomsikt'); c.ev('window.__rr.setSet({bop:0.85})')
-    c.clean(); c.close(); return {'storleikar': sz, 'retning360': dirs}
+    for s_ in ('S', 'M', 'L'): c.ev('window.__rr.setSet({bsize:"%s"})' % s_); c.ev('window.__rr.relayout()'); sz[s_] = c.ev('(()=>{const r=document.querySelector("[data-btn=back]").getBoundingClientRect(); return [r.width, r.height, window.__rr.layout().size]})()')
+    check(sz['S'][0] >= 56 and sz['S'][1] >= 56 and sz['S'][0] < sz['M'][0], f'knappestorleik S/M(/L): {sz}')
+    c.ev('window.__rr.setSet({bsize:"M",bop:0.3})'); op = c.ev('getComputedStyle(document.getElementById("pad")).getPropertyValue("--bop")'); check(abs(float(op) - 0.3) < 0.01, 'gjennomsikt'); c.ev('window.__rr.setSet({bop:0.85})')
+    c.clean(); c.close(); return {'storleikar_CSSpx_BxH_og_effektiv': sz, 'retning360': dirs}
 @test
 def E12_progression_secrets(br):
     """Opplåsing: Konami-kode, kledning, cameo, merke; vanskegrad i omgang 2."""
@@ -463,14 +479,14 @@ def E15_layout_orientation_update(br):
     c = Ctx(br); c.go(); c.ev('navigator.serviceWorker.ready.then(() => 1)'); c.pg.reload(); c.pg.wait_for_function('navigator.serviceWorker.controller !== null'); c.ev('caches.open("framand-cache").then(() => 1)')
     swp = os.path.join(SITE, 'sw.js'); orig = open(swp, encoding='utf8').read()
     try:
-        open(swp, 'w', encoding='utf8').write(orig.replace("CACHE_VERSION = 'rindabotn-rampage-v3'", "CACHE_VERSION = 'rindabotn-rampage-v4'"))
+        open(swp, 'w', encoding='utf8').write(orig.replace("CACHE_VERSION = 'rindabotn-rampage-v4'", "CACHE_VERSION = 'rindabotn-rampage-v5'"))
         c.ev('navigator.serviceWorker.getRegistration().then(r => r.update())'); c.pg.wait_for_function('!document.getElementById("oppdater").hidden', timeout=15000)
         keys = []
         for _ in range(60):
             keys = sorted(c.ev('caches.keys()'))
-            if 'rindabotn-rampage-v4' in keys and 'rindabotn-rampage-v3' not in keys: break
+            if 'rindabotn-rampage-v5' in keys and 'rindabotn-rampage-v4' not in keys: break
             c.pg.wait_for_timeout(250)
-        check('framand-cache' in keys and 'rindabotn-rampage-v4' in keys and 'rindabotn-rampage-v3' not in keys, f'cache-opprydding: {keys}'); out['cachar_etter_oppdatering'] = keys
+        check('framand-cache' in keys and 'rindabotn-rampage-v5' in keys and 'rindabotn-rampage-v4' not in keys, f'cache-opprydding: {keys}'); out['cachar_etter_oppdatering'] = keys
     finally: open(swp, 'w', encoding='utf8').write(orig)
     c.clean(); c.close(); return out
 
@@ -514,7 +530,7 @@ def E17_features_gang_judge_book(br):
     c.pg.click('[data-act=bookTab][data-tab=quests]'); t = c.ev('document.getElementById("panel").textContent'); check('oppdrag fullførte' in t and '✔' in t, 'oppdrag-fane'); c.pg.click('[data-act=bookTab][data-tab=stats]'); t = c.ev('document.getElementById("panel").textContent'); check('123 km/t' in t and 'Største gjeng' in t, 'statistikk-fane')
     c.pg.click('[data-act=bookTab][data-tab=words]'); t = c.ev('document.getElementById("panel").textContent'); check('Stao no pao' in t and '???' in t, 'ordsamling: låst opp og låst uttrykk'); c.shot('ordsamling', 'e17')
     # eksport/import
-    c.pg.click('[data-act=close]'); c.pg.click('[data-act=settings]')
+    c.pg.click('[data-act=close]'); c.pg.click('[data-act=settings]'); c.pg.click('[data-act=setTab][data-tab=data]')
     with c.pg.expect_download(timeout=15000) as d: c.pg.click('[data-act=exportData]')
     data = open(d.value.path(), 'rb').read(); j = json.loads(data); check(j['spel'] == 'rindabotn-rampage' and j['v'] == 2 and 'prog' in j['data'], 'eksportfil er gyldig JSON med framdrift')
     c.ev('window.__rr.store.reset(); window.__rr.reloadProg()'); check(c.ev('window.__rr.prog().tricks') == 0, 'nullstilt')
@@ -544,6 +560,277 @@ def E19_perf_cpu4x(br):
     for i in range(120): c.ev('(()=>{const s=window.__rr.sess(); if(s.phase==="end"||s.phase==="result") window.__rr.startFree("park"); window.__rr.step(60); window.__rr.render(1/60)})()')
     h2 = heap(); check(h2 - h1 < 12, f'heap {h1:.1f} → {h2:.1f} MB (maks +12)'); c.clean(); c.close()
     return {'cpu4x_js_ms': {k: round(r[k], 2) for k in ('p50', 'p95', 'max')}, 'maal_20ms_p95_oppfylt': r['p95'] < 20, 'raf_4x_ms_median_p95_maks_q_qned': [round(x, 1) for x in ft], 'raf_1x_ms_median_p95_maks': [round(x, 1) for x in ft1], 'partiklar_maks': r['parts'], 'heap_mb': [round(h1, 1), round(h2, 1)]}
+
+
+# =====================================================================================
+# v2.1: nye nettlesartestar (L1–L9, S5, S6, S11). Geometri-testane køyrer sjølve simuleringa og kamera/pose-koden utan å teikne (R.geom), på ekte DOM-målte knappar.
+# =====================================================================================
+VIEWPORTS = [(892, 412), (800, 360), (960, 444), (740, 360), (1024, 432)]
+WIDE = (1280, 412)      # sidefelt-variant: begge sidefelta er store nok til at knappe-klyngjene ligg utanfor spelflata
+GEOM_JS = """(a) => {
+  const rr = window.__rr, R = rr.R, V = rr.view; rr.manual(true); rr.seed(a.seed || 7); rr.auto(1.0, 0); rr.setSet(a.set || {}); rr.relayout();
+  rr.startFree(a.stage); rr.inject({next: true}); rr.step(95);
+  const s0 = rr.sess(), r0 = s0.cur, T = r0.T;
+  if (a.x0) { r0.cpX = Math.round(T.len * a.x0); rr.respawn(r0); r0.invuln = 0; r0.timeLeft = 999; r0.energy = 100; }
+  const buf = new Float32Array(256), P = V.newPose(), out = { frames: 0, riderOff: 0, riderHits: 0, objHits: 0, objChecked: 0, near1Hits: 0, framMin: 9, framViol: 0, bandFrames: 0, bandBad: 0, band1Bad: 0, lv: [0, 0, 0], zMin: 9, zMax: 0, minGap: 1e9, ringBad: 0, ringFrames: 0, marksBad: 0, markFrames: 0, riderCssMin: 1e9, riderCssMax: 0, centerMax: 0 };
+  const L0 = rr.layout(); out.mode = L0.mode; out.size = L0.size; out.u = L0.u; out.padOn = L0.padOn; out.nsafe = L0.safe.length; const W = 640, H = 360;
+  for (let n = 0; n < a.steps; n++) {
+    rr.step(1); const s = rr.sess(); if (!s.cur || s.phase !== 'play' || s.cur.done || s.cur.dead) break; const r = s.cur, Tt = r.T;
+    R.geom(s, 1 / 60); if (n % 2) continue;
+    const L = rr.layout(), safe = L.padOn ? L.safe : [], tf = R.tf, u = L.u, ls = R.ls, nl = Tt.nl; out.frames++;
+    const o = R.po[0]; V.skierPose(o, P); const k = V.posePoints(P, buf), fc = Math.cos(o.ang), fs = Math.sin(o.ang); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < k; i += 2) { const px = buf[i] * fc - buf[i + 1] * fs, py = buf[i] * fs + buf[i + 1] * fc, wx = r.x + px, wy = r.y + py, X = V.tfX(tf, wx, wy), Y = V.tfY(tf, wx, wy); if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+    if (x0 < 0 || x1 > W || y0 < 0 || y1 > H) out.riderOff++;
+    const m = 8 / u; let hit = 0; for (const b of safe) if (x0 - m < b.x1 && x1 + m > b.x0 && y0 - m < b.y1 && y1 + m > b.y0) hit++; if (hit) out.riderHits++;
+    out.zMin = Math.min(out.zMin, tf.z); out.zMax = Math.max(out.zMax, tf.z); out.lv[R.cam.lvl || 0]++;
+    // L1/L3: hinder og pickups i framsyn-vindauget (alle rader; rad ±1 eigen teljar)
+    const win = V.winTime(Math.max(r.vx, 120)), dist = Math.max(r.vx, 120) * win;
+    const chk = (xa, xb, gy, h, lane) => { const d = (r.lp - lane) * ls, pts = [[xa, gy], [xb, gy], [xa, gy - h], [xb, gy - h]]; let qx0 = 1e9, qy0 = 1e9, qx1 = -1e9, qy1 = -1e9; for (const [wx, wy] of pts) { const X = V.tfX(tf, wx, wy, d), Y = V.tfY(tf, wx, wy, d); if (X < qx0) qx0 = X; if (X > qx1) qx1 = X; if (Y < qy0) qy0 = Y; if (Y > qy1) qy1 = Y; }
+      out.objChecked++; for (const b of safe) if (qx0 < b.x1 && qx1 > b.x0 && qy0 < b.y1 && qy1 > b.y0) { out.objHits++; if (Math.abs(lane - r.lp) <= 1.01) out.near1Hits++; break; } };
+    for (let i = r.oi; i < Tt.obs.length; i++) { const ob = Tt.obs[i]; if (ob.x > r.x + dist) break; const ox = ob.mover ? ob.x + ob.osc + ob.osc * Math.sin(ob.ph + r.t * 1.7) : ob.x; if (ox + ob.w < r.x) continue; chk(ox, ox + ob.w, Tt.gAt(ox + ob.w / 2, ob.lane), ob.h, ob.lane); }
+    for (let i = r.pi; i < Tt.picks.length; i++) { const p = Tt.picks[i]; if (p.x > r.x + dist) break; if (r.got[i] || p.x < r.x) continue; chk(p.x - 8, p.x + 8, Tt.gAt(p.x, p.lane) - p.dy, 18, p.lane); }
+    // L3: hinderfri framsyn = avstand til neste knapp i x-retning (i radbandet) / (skala × fart)
+    { const ground = Tt.gAt(r.x, r.lp), yT = V.tfY(tf, r.x, ground, (r.lp - (nl - 1)) * ls) - 4, yB = V.tfY(tf, r.x, ground, r.lp * ls) + 4, b0 = Math.min(y0, yT), b1 = Math.max(y1, yB); let dx = 1e9; for (const b of safe) if (b.x0 >= x1 && b.y0 < b1 && b.y1 > b0) dx = Math.min(dx, b.x0 - x1); if (dx < 1e8) { const have = dx / (tf.z * Math.max(r.vx, 1)), need = win; out.framMin = Math.min(out.framMin, have - need); if (have < need - 1e-9) out.framViol++; } }
+    // L8.5: heile radbandet innanfor skjermen og utanfor knappane (±2 for 5 rader, ±1 for 3)
+    { out.bandFrames++; let bad = false, bad1 = false; for (let kk = 0; kk < nl; kk++) for (const dxw of [0, 90, 180]) { const wx = r.x + dxw, wy = Tt.gAt(wx, kk), d = (r.lp - kk) * ls, X = V.tfX(tf, wx, wy, d), Y = V.tfY(tf, wx, wy, d); if (X > W) continue; let ok = X >= 0 && Y >= 0 && Y <= H; if (ok) for (const b of safe) if (X > b.x0 - 2 && X < b.x1 + 2 && Y > b.y0 - 2 && Y < b.y1 + 2) { ok = false; break; } if (!ok) { bad = true; if (Math.abs(kk - r.lp) <= 1.01) bad1 = true; } } if (bad) out.bandBad++; if (bad1) out.band1Bad++; }
+    // L8.1 i verkeleg kamera: minste skjermavstand mellom nabo-rader (CSS-px)
+    for (let kk = 0; kk + 1 < nl; kk++) { const wy = Tt.gAt(r.x, kk), X0 = V.tfX(tf, r.x, wy, (r.lp - kk) * ls), Y0 = V.tfY(tf, r.x, wy, (r.lp - kk) * ls), X1 = V.tfX(tf, r.x, wy, (r.lp - kk - 1) * ls), Y1 = V.tfY(tf, r.x, wy, (r.lp - kk - 1) * ls); out.minGap = Math.min(out.minGap, Math.hypot(X1 - X0, Y1 - Y0) * u); }
+    const hcss = (y1 - y0) * u; if (!o.air && !o.rail && !o.tuck && !r.tuck) { out.riderCssMin = Math.min(out.riderCssMin, hcss); out.riderCssMax = Math.max(out.riderCssMax, hcss); }
+  }
+  return out; }"""
+STAGES_L = ['holen', 'neuman', 'park', 'kalvavatni', 'bomb', 'hodlekveskogen', 'gunvordalen', 'trakk', 'pulk']
+def agg(rows):
+    o = {'frames': sum(r['frames'] for r in rows), 'riderOff': sum(r['riderOff'] for r in rows), 'riderHits': sum(r['riderHits'] for r in rows), 'objHits': sum(r['objHits'] for r in rows), 'objChecked': sum(r['objChecked'] for r in rows), 'near1Hits': sum(r['near1Hits'] for r in rows),
+         'framViol': sum(r['framViol'] for r in rows), 'framMin': min(r['framMin'] for r in rows), 'bandBad': sum(r['bandBad'] for r in rows), 'band1Bad': sum(r['band1Bad'] for r in rows), 'bandFrames': sum(r['bandFrames'] for r in rows),
+         'lv': [sum(r['lv'][i] for r in rows) for i in range(3)], 'minGap': min(r['minGap'] for r in rows), 'zMin': min(r['zMin'] for r in rows), 'zMax': max(r['zMax'] for r in rows)}
+    return o
+def geom_matrix(br, viewports, sizes, tucks, lefts, stages, steps, fracs, seed=7):
+    rows = []; per = {}
+    for vp in viewports:
+        c = Ctx(br, viewport=vp, dsf=1); c.go()
+        for size in sizes:
+            for tuck in tucks:
+                for left in lefts:
+                    key = f'{vp[0]}x{vp[1]}/{size}/{tuck}/{"lh" if left else "rh"}'; got = []
+                    for st in stages:
+                        for f in fracs:
+                            r = c.ev(GEOM_JS, {'stage': st, 'seed': seed, 'steps': steps, 'x0': f, 'set': {'bsize': size, 'tuck': tuck, 'left': left}}); r['stage'] = st; got.append(r)
+                    rows.extend(got); per[key] = {**agg(got), 'mode': got[0]['mode'], 'size': got[0]['size'], 'nsafe': got[0]['nsafe']}
+        c.clean(); c.close()
+    return rows, per
+@test
+def L1_L3_L8_geometry(br):
+    """L1 (ingen overlapp: rotert avgrensing av løparen inkl. ski og stavar + 8 px, og hinder/pickups i vindauget, mot DOM-målte knappar), L3 (framsyn ≥ 0,6 s ved ≤ 400 px/s og ≥ 0,45 s ved 560), L8.1 (≥ 24 CSS-px mellom rader) og L8.5 (radband i fritt felt) – feilfri robot (skill 1) på alle ni strekk, fem viewportar pluss ein brei (sidefelt-variant), tre knappestorleikar (ønska), begge TUCK-sider og venstrehendt."""
+    full = os.environ.get('RR_FULL') == '1'
+    # hovudkonfigurasjon: 892×412, M, TUCK høgre: heile strekk
+    rows0, per0 = geom_matrix(br, [(892, 412)], ['M'], ['right'], [False], STAGES_L, 3600, [None])
+    rows1, per1 = geom_matrix(br, VIEWPORTS[1:] + [WIDE], ['S', 'M', 'L'], ['right', 'left'], [False], STAGES_L, 900 if not full else 1500, [0.2, 0.6] if not full else [0.1, 0.4, 0.7])
+    rows2, per2 = geom_matrix(br, VIEWPORTS[:1], ['S', 'M', 'L'], ['left'], [False], STAGES_L, 900, [0.2, 0.6])
+    rows3, per3 = geom_matrix(br, [(892, 412), (740, 360)], ['M'], ['right'], [True], STAGES_L, 900, [0.2, 0.6])
+    rows = rows0 + rows1 + rows2 + rows3; per = {**per0, **per1, **per2, **per3}; A = agg(rows)
+    os.makedirs(UT, exist_ok=True); json.dump({'samla': A, 'per_konfig': per}, open(os.path.join(UT, 'geometri.json'), 'w'), ensure_ascii=False, indent=1)
+    worst = max(per.items(), key=lambda kv: kv[1]['riderHits'])
+    modes = sorted({v['mode'] for v in per.values()})
+    check(A['riderOff'] == 0, f"L1: løparen (inkl. ski/stavar) var utanfor skjermen i {A['riderOff']} rammer")
+    check(A['riderHits'] == 0, f"L1: løpar-rektangel (rotert, inkl. ski/stavar, +8 px) skar ein knapp i {A['riderHits']} av {A['frames']} rammer; verst: {worst[0]}")
+    check(A['near1Hits'] == 0, f"L3: hinder i rad ±1 innan vindauget dekt av knapp: {A['near1Hits']}")
+    check(A['framViol'] == 0, f"L3: framsyn under krav i {A['framViol']} rammer (minste margin {A['framMin']:.3f} s)")
+    check(A['minGap'] >= 24 - 1e-6, f"L8.1: minste radavstand {A['minGap']:.3f} CSS-px")
+    check(A['band1Bad'] == 0, f"L8.5: løparen si rad og ±1 utanfor fritt felt i {A['band1Bad']} rammer")
+    check('side' in modes and 'over' in modes, f'begge knappe-variantane er testa: {modes}')
+    return {'rammer': A['frames'], 'konfigurasjonar': len(per), 'modus': modes, 'L1_løpar_overlapp': A['riderHits'], 'L1_løpar_utanfor_skjerm': A['riderOff'], 'L1_hinder_pickups_dekt_alle_rader': f"{A['objHits']} av {A['objChecked']} (rad ±1: {A['near1Hits']})",
+            'L3_framsyn_brot': A['framViol'], 'L3_minste_margin_s': round(A['framMin'], 3), 'L8_1_minste_radavstand_css': round(A['minGap'], 3), 'L8_5_radband_ikkje_fritt_prosent': round(100 * A['bandBad'] / max(1, A['bandFrames']), 2), 'L8_5_rad_pm1_ikkje_fritt_prosent': round(100 * A['band1Bad'] / max(1, A['bandFrames']), 2),
+            'kameranivå_0_1_2': A['lv'], 'zoom_min_maks': [round(A['zMin'], 2), round(A['zMax'], 2)]}
+
+
+@test
+def L1q_geometry_quick(br):
+    """L1 hurtig: same måling som L1 på 3 strekk og to viewportar (brukt av mutasjonstestinga)."""
+    rows, per = geom_matrix(br, [(892, 412), (740, 360)], ['M'], ['right'], [False], ['neuman', 'hodlekveskogen', 'park'], 700, [0.3, 0.6]); A = agg(rows)
+    check(A['riderHits'] == 0 and A['objHits'] == 0 and A['riderOff'] == 0, f"L1q: løpar-overlapp {A['riderHits']}, dekte hinder {A['objHits']} av {A['objChecked']}, utanfor skjerm {A['riderOff']}")
+    # ekstremhopp (Big Jump med luftpute: vy opp mot −1050): løparen skal halde seg innanfor skjermen heile vegen
+    c = Ctx(br, dsf=1); c.go(); worst = {}
+    for vy in (-560, -760, -1050):
+        c.ev('window.__rr.manual(true); window.__rr.seed(3); window.__rr.auto(null); window.__rr.startFree("park"); window.__rr.inject({next:true}); window.__rr.step(95)')
+        r = c.ev("""(vy) => { const rr = window.__rr, R = rr.R, V = rr.view, r = rr.sess().cur, T = r.T, P = V.newPose(), buf = new Float32Array(256); r.invuln = 9999; r.pi = r.oi = r.rli = r.ri = r.di = 1e9; r.x = 800; r.vx = 200; r.lp = r.laneFrom = r.laneTo = T.mid; r.y = T.gAt(r.x, r.lp) - 3; r.air = true; r.airStart = r.t; r.vy = vy; R.fade = 0; rr.step(1); let off = 0, ymin = 1e9, n = 0;
+          for (let i = 0; i < 160; i++) { rr.step(1); if (!rr.sess().cur.air) break; rr.render(1/60); const o = R.po[0]; V.skierPose(o, P); const k = V.posePoints(P, buf), fc = Math.cos(o.ang), fs = Math.sin(o.ang); let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9; for (let j = 0; j < k; j += 2) { const px = buf[j] * fc - buf[j + 1] * fs, py = buf[j] * fs + buf[j + 1] * fc, X = V.tfX(R.tf, r.x + px, r.y + py), Y = V.tfY(R.tf, r.x + px, r.y + py); if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (X < x0) x0 = X; if (X > x1) x1 = X; } n++; ymin = Math.min(ymin, y0); if (y0 < 0 || y1 > 360 || x0 < 0 || x1 > 640) off++; } return { off, ymin, n, zmin: R.zs }; }""", vy)
+        worst[vy] = r; check(r['off'] == 0 and r['n'] > 20, f'L1q: løparen er utanfor skjermen i {r["off"]} av {r["n"]} rammer ved hopp vy={vy}')
+    c.clean(); c.close(); return {'rammer': A['frames'], 'overlapp': A['riderHits'], 'hinder_dekt': A['objHits'], 'ekstremhopp_utanfor': {k: v['off'] for k, v in worst.items()}, 'ekstremhopp_min_topp_y': {k: round(v['ymin'], 1) for k, v in worst.items()}}
+V2_RIDER_CSS = 30.9   # v2: standhøgd i CSS-px på 892×412: målt som pikselavgrensing av v2-skier() = 27 canvas-px × 1,1438 (inkl. ski og lue); sjå RAPPORT.md
+@test
+def L2_size_and_L7_pixels(br):
+    """L2: løparen er ≥ 55 CSS-px høg stående på 892×412 og ≥ 2,2× v2 (pikselmåling av figuren teikna med spelet sin zoom). L7.2: ski følgjer løparen i pikslar (flipp 90°/180°, spinn 90°)."""
+    c = Ctx(br, dsf=2); c.go(); c.ev('window.__rr.manual(true); window.__rr.seed(3); window.__rr.auto(1.0,0); window.__rr.startFree("holen"); window.__rr.inject({next:true}); window.__rr.step(95)')
+    JS = """(a) => { const rr = window.__rr, V = rr.view, P = V.newPose(); const mk = (w, h) => { const k = document.createElement('canvas'); k.width = w; k.height = h; return k; };
+      const bbox = (cv, test) => { const x = cv.getContext('2d'), d = x.getImageData(0, 0, cv.width, cv.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, sx = 0, sy = 0, n = 0; for (let y = 0; y < cv.height; y++) for (let xx = 0; xx < cv.width; xx++) { const i = (y * cv.width + xx) * 4; if (d[i + 3] > 200 && test(d[i], d[i + 1], d[i + 2])) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; sx += xx; sy += y; n++; } } return { x0, y0, x1, y1, w: x1 - x0 + 1, h: y1 - y0 + 1, cx: sx / Math.max(1, n), cy: sy / Math.max(1, n), n }; };
+      const draw = (o, sc) => { const cv = mk(320, 320), x = cv.getContext('2d'); x.fillStyle = '#e8f1fa'; x.fillRect(0, 0, 320, 320); V.skierPose(o, P); V.drawPose(x, P, { ...o, x: 160, y: 190, sc, ang: 0, out: ['#c8372d', '#2e86d1', '#ffd45a'] }); return cv; };
+      const dk = (r, g, b) => Math.abs(r - 27) < 14 && Math.abs(g - 27) < 14 && Math.abs(b - 34) < 14, red = (r, g, b) => r > 170 && g < 90 && b < 90, nonBg = (r, g, b) => Math.abs(r - 232) + Math.abs(g - 241) + Math.abs(b - 250) > 40;
+      const out = {};
+      // L2: stor nok? zoom ved låg fart (spelet sitt) × skala til CSS-px
+      const z = V.zoomForSpeed(100), u = a.u, h0 = bbox(draw({}, z * u), nonBg); out.standCss = h0.h; out.zoom = z;   // figurhøgd i CSS-px = pikslar (canvas 1:1 CSS)
+      const full = bbox(draw({}, 3), dk).w; out.skiFull = full;
+      const f90 = draw({ rot: Math.PI / 2 }, 3); out.skiRot90 = bbox(f90, dk); const f180 = draw({ rot: Math.PI }, 3); out.skiRot180 = bbox(f180, dk); out.bodyRot180 = bbox(f180, red);
+      out.skiSpin90 = bbox(draw({ spinA: Math.PI / 2 }, 3), dk).w / full; out.skiSpin0 = bbox(draw({}, 3), dk); return out; }"""
+    r = c.ev(JS, {'u': 892 / 892 * (c.ev('document.getElementById("stage").getBoundingClientRect().width') / 640)})
+    stand = r['standCss']; ratio = stand / V2_RIDER_CSS
+    check(stand >= 55, f'L2: løparen er ≥ 55 CSS-px høg (standing, låg fart): {stand}'); check(ratio >= 2.2, f'L2: ≥ 2,2× v2 ({V2_RIDER_CSS}): {ratio:.2f}')
+    check(r['skiRot90']['h'] > r['skiRot90']['w'], f"L7.2: flipp 90°: ski-pikslane er høgare enn breie ({r['skiRot90']['w']}×{r['skiRot90']['h']})")
+    check(r['skiRot180']['cy'] < r['bodyRot180']['cy'], f"L7.2: flipp 180°: skia ligg over kroppen (ski y {r['skiRot180']['cy']:.1f} < kropp y {r['bodyRot180']['cy']:.1f})")
+    check(r['skiSpin90'] < 0.35, f"L7.2: spinn 90°: ski-breidda er < 35 % av full lengd ({r['skiSpin90']:.2f})")
+    check(r['skiRot90']['n'] > 20, 'ski-pikslar funne')
+    c.clean(); c.close(); return {'stand_CSSpx': stand, 'v2_CSSpx': V2_RIDER_CSS, 'forhold_mot_v2': round(ratio, 2), 'zoom_låg_fart': round(r['zoom'], 2), 'ski_90_BxH': [r['skiRot90']['w'], r['skiRot90']['h']], 'ski_spinn90_andel': round(r['skiSpin90'], 3)}
+@test
+def L4_hud_no_overlap(br):
+    """L4: ingen overlapp mellom HUD-element, pause-knapp og talebobler; teksthøgd ≥ 10 CSS-px; maks to sentertekstar samtidig. Fleire hendingar blir køa."""
+    out = {}
+    for vp in ((892, 412), (800, 360), (740, 360)):
+        c = Ctx(br, viewport=vp, dsf=2); c.go(); c.ev('window.__rr.manual(true); window.__rr.seed(5); window.__rr.auto(1.0,0); window.__rr.startFree("park"); window.__rr.inject({next:true}); window.__rr.step(300)')
+        JS = """() => { const rr = window.__rr, R = rr.R, s = rr.sess(), r = s.cur; const st = document.getElementById('stage').getBoundingClientRect(), u = st.width / 640, pb = document.getElementById('btnPause'), pr = pb.getBoundingClientRect();
+          const pause = { x0: (pr.left - st.left) / u, y0: (pr.top - st.top) / u, x1: (pr.right - st.left) / u, y1: (pr.bottom - st.top) / u }; const res = { frames: 0, over: [], smallText: [], center: 0, pausePx: [pr.width, pr.height], hidden: pb.hidden };
+          const lay = () => { document.getElementById('btnRamp').hidden = !(r.meter >= 100 && r.rampT <= 0); document.getElementById('btnBoost').hidden = !r.slot; rr.relayout(); };
+          const states = [() => {}, () => { r.mateIds = ['baot','soli','gjedne','pao']; r.mates = 4; r.glow = 70; r.mult = 5; r.chain = 12; r.slot = 'turbo'; r.fx.turbo = 3; r.fx.luftpute = 4; r.shades = 4; r.wax = 4; }, () => { r.rampT = 5; r.meter = 100; r.gangRamp = true; }, () => { r.air = true; r.airStart = r.t - 0.5; r.y = r.T.gAt(r.x, r.lp) - 60; r.mv = [{k:'B', dir:1, t:0.2, dur:0.62}]; r.mvI = 0; r.grabbed = true; }];
+          const evs = () => { for (const [t, d] of [['trick', {n:'Stilledal-cork 720-grab', pts: 234000}], ['combo', {mult:5}], ['land', {q:'perfect'}], ['bigAir', {}], ['near', {}], ['railOn', {}], ['crash', {kind:'bjork', soft:true}]]) R.onEvents([{type: t, ...d}], s); };
+          for (let si = 0; si < states.length; si++) { states[si](); lay(); evs(); R.addBubble({str: 'Kelais gjekk det, då? Fint køyrt!', mate: {id:'baot', short:'Birger', c:'#1e6fa8'}, life: 2.4}); R.addBubble({str:'Stao no pao!', mate: {id:'soli', short:'Solveig', c:'#ffb62e'}, life: 2.4}); R.bubble = {str:'KJETIL: Koffør svinga du ikkje?', t:0, life:2.6, col:'#1e6fa8'}; R.showHint('lane', 'Radene: ▲▼ byter rad, sjå etter ringen under hinder i di rad');
+            for (let f = 0; f < 40; f++) { rr.render(1/60); res.frames++; const rects = []; for (let i = 0; i < R.nhr; i++) rects.push({...R.hr[i]}); if (!pb.hidden) rects.push({ k: 'pause', ...pause, h: 99 });
+              res.center = Math.max(res.center, R.stats.centerTexts);
+              const rd = R.rr; for (const a of rects) if ((a.k === 'linje' || a.k === 'merke' || a.k === 'hint') && a.x0 < rd.x1 && a.x1 > rd.x0 && a.y0 < rd.y1 && a.y1 > rd.y0) res.over.push(a.k + '×løpar');
+              const L = rr.layout(), safe = L.padOn ? L.safe : []; for (const a of rects) if (a.k !== 'pause') for (const b of safe) if (a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0) res.over.push(a.k + '×knapp:' + b.id);
+              for (let i = 0; i < rects.length; i++) { const a = rects[i]; if (a.h < 99 && a.h * u < 10 - 1e-6) res.smallText.push(a.k + ':' + (a.h * u).toFixed(1)); for (let j = i + 1; j < rects.length; j++) { const b = rects[j]; if (a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0) res.over.push(a.k + '×' + b.k); } } } }
+          res.over = Array.from(new Set(res.over)); res.smallText = Array.from(new Set(res.smallText)); return res; }"""
+        r = c.ev(JS); out[f'{vp[0]}x{vp[1]}'] = {'rammer': r['frames'], 'overlapp': r['over'], 'smaa_tekstar': r['smallText'], 'maks_sentertekstar': r['center'], 'pause_px': r['pausePx']}
+        check(not r['over'], f"L4: overlapp mellom HUD-element/pause/bobler ved {vp}: {r['over']}"); check(not r['smallText'], f"L4: tekst under 10 CSS-px ved {vp}: {r['smallText']}"); check(r['center'] <= 2, f"L4: maks to sentertekstar: {r['center']}"); check(r['pausePx'][0] <= 48.5 and r['pausePx'][1] <= 48.5, f"pause-knappen er maks 48×48: {r['pausePx']}")
+        if vp == (892, 412): c.ev('window.__rr.render(1/60)'); c.shot('hud_utan_overlapp', 'l4')
+        c.clean(); c.close()
+    return out
+@test
+def L6_hit_test(br):
+    """L6 (S2): document.elementFromPoint i midten av kvar synleg knapp returnerer knappen sjølv – alle viewportar, storleikar, TUCK-sider, venstrehendt og tilstandar (bakke, luft, rail, Rampage klar, boost lagra)."""
+    JS = """() => { const rr = window.__rr, bad = [], n = { btns: 0 }; const pad = document.getElementById('pad'); const check = (tag) => { for (const b of pad.querySelectorAll('.pb')) { if (b.hidden || b.offsetParent === null) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; n.btns++; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) { bad.push(tag + ':' + b.dataset.btn + ':utanfor'); continue; } const e = document.elementFromPoint(x, y); if (e !== b) bad.push(tag + ':' + b.dataset.btn + '→' + (e ? (e.id || e.className || e.tagName) : 'null')); } };
+      const r = rr.sess().cur; r.invuln = 9999; r.pi = r.oi = r.rli = r.di = 1e9; const T = r.T;
+      const st = { bakke: () => { r.air = false; r.grind = null; r.meter = 0; r.slot = null; }, luft: () => { r.air = true; r.y = T.gAt(r.x, r.lp) - 90; }, rail: () => { r.air = false; r.grind = { rl: T.rails[0] || {}, t: 1, b: 0, v: 200, acc: 0, pt: 0, streak: 0, lastTr: -9, grabHeld: false, spinHeld: false, end: false }; }, rampage_klar: () => { r.grind = null; r.air = false; r.meter = 100; r.rampT = 0; }, boost_lagra: () => { r.meter = 100; r.slot = 'turbo'; } };
+      for (const k of Object.keys(st)) { st[k](); const was = r.stun; rr.G.steps += 4; window.__rr.render(1/60); document.getElementById('pad').hidden = false; document.getElementById('btnRamp').hidden = !(r.meter >= 100); document.getElementById('btnBoost').hidden = !r.slot; rr.relayout(); check(k); }
+      r.grind = null; r.air = false; r.slot = null; r.meter = 0; return { bad, n: n.btns }; }"""
+    tot = 0; allbad = []; cfgs = 0
+    for vp in VIEWPORTS + [WIDE]:
+        c = Ctx(br, viewport=vp, dsf=1); c.go(); c.ev('window.__rr.manual(true); window.__rr.seed(5); window.__rr.auto(null); window.__rr.startFree("park"); window.__rr.inject({next:true}); window.__rr.step(120)')
+        for size in ('S', 'M', 'L'):
+            for tuck in ('right', 'left'):
+                for left in (False, True):
+                    c.ev('(a) => { window.__rr.setSet(a); window.__rr.relayout(); }', {'bsize': size, 'tuck': tuck, 'left': left}); r = c.ev(JS); tot += r['n']; cfgs += 1
+                    for b in r['bad']: allbad.append(f'{vp}/{size}/{tuck}/{"lh" if left else "rh"}/{b}')
+        c.close()
+    check(not allbad, f'L6: treff-test feila: {allbad[:6]}'); return {'konfigurasjonar': cfgs, 'knappetreff': tot, 'feil': len(allbad)}
+@test
+def L9_layout_contract(br):
+    """Layout-kontrakt (U11 i nettlesar): trikskolonne stabla i same x med aukande y (BACK, FRONT, 360, GRAB), plusskryss (◄► same y, ▲▼ same x), TUCK til venstre for GRAB (same rad, høgre side) og under krysset ved TUCK-side venstre, RAMPAGE/BOOST over TUCK, alle ≥ 56 px, kolonnehøgd ≤ 62 % ved M på 892×412, sidefelt-terskel og CRT av som standard. Målar faktiske CSS-px."""
+    c = Ctx(br, viewport=(892, 412), dsf=1); c.go(); c.ev('window.__rr.manual(true); window.__rr.seed(5); window.__rr.auto(null); window.__rr.startFree("holen"); window.__rr.inject({next:true}); window.__rr.step(120)')
+    R_ = """(n) => { const r = document.querySelector('[data-btn="' + n + '"]').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, r.width, r.height]; }"""
+    g = lambda n: c.ev(R_, n)
+    b, f, sp, gr = g('back'), g('front'), g('spin'), g('grab')
+    check(abs(b[0] - f[0]) < 0.6 and abs(f[0] - sp[0]) < 0.6 and abs(sp[0] - gr[0]) < 0.6, f'trikskolonna har same x: {[b[0], f[0], sp[0], gr[0]]}'); check(b[1] < f[1] < sp[1] < gr[1], 'aukande y: BACK, FRONT, 360, GRAB')
+    vh = 412; colH = gr[3] - b[1]; check(colH <= 0.62 * vh + 0.5, f'kolonnehøgd {colH:.0f} px = {100 * colH / vh:.1f} % av {vh} (≤ 62 %)'); check(84 <= b[4] <= 96.5, f'trikskolonne-breidd {b[4]} (ca. 84–96)'); check(abs(gr[2] - 886) < 1 or gr[2] > 870, 'heilt ut mot høgre kant')
+    u_, d_, l_, r_ = g('up'), g('down'), g('left'), g('right')
+    check(abs(l_[1] - r_[1]) < 0.6 and abs(u_[0] - d_[0]) < 0.6, 'plussform: ◄► same y, ▲▼ same x'); check(u_[1] < l_[1] < d_[1] and l_[0] < u_[0] < r_[0], 'plussform: ▲ øvst, ▼ nederst, ◄ til venstre, ► til høgre'); check(u_[3] <= l_[1] + 0.6 or u_[3] <= l_[3], 'krysset er tomt i senter (ikkje ein knapp)')
+    t = g('tuck'); check(t[2] <= gr[0] + 0.1 and abs(t[1] - gr[1]) < 0.6 and abs(t[3] - gr[3]) < 0.6, f'TUCK er til venstre for GRAB, same rad: {t} / {gr}'); check(95 <= t[4] <= 110 and 56 <= t[5] <= 62, f'TUCK ca. 100×58: {t[4]}×{t[5]}')
+    mn = c.ev('Math.min(...Array.from(document.querySelectorAll(".pb")).filter(b => !b.hidden).map(b => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)))'); check(mn >= 56, f'alle knappar ≥ 56 px: {mn}')
+    # RAMPAGE/BOOST over TUCK
+    c.ev('(()=>{const r=window.__rr.sess().cur; r.meter=100; r.slot="turbo"; window.__rr.step(8);})()'); bo, ra = g('boost'), g('rampage'); check(bo[3] <= t[1] + 0.1 and ra[3] <= bo[1] + 0.1 and abs(bo[0] - t[0]) < 0.6, f'RAMPAGE og BOOST ligg over TUCK i same kolonne: {ra} {bo} {t}'); check(ra[1] > b[3] - 1 or ra[2] <= b[0] + 0.1, 'RAMPAGE/BOOST dekkjer ikkje triksknappane')
+    # TUCK-side venstre: TUCK under pluss-krysset
+    c.ev('window.__rr.setSet({tuck:"left"}); window.__rr.relayout()'); t2, u2, d2 = g('tuck'), g('up'), g('down'); l2 = g('left'); check(t2[1] >= d2[3] - 0.1 and abs(t2[0] - l2[0]) < 0.6 and t2[4] >= 3 * 56, f'TUCK-side venstre: brei knapp under pluss-krysset: {t2} / {d2}'); gr2 = g('grab'); check(t2[2] < gr2[0], 'TUCK-side venstre ligg ikkje i høgre kolonne'); c.shot('tuck_venstre', 'l9')
+    c.ev('window.__rr.setSet({tuck:"right"}); window.__rr.relayout()')
+    crt = c.ev('document.getElementById("stage").classList.contains("crt")'); check(crt is False and c.ev('window.__rr.set().crt') is False, 'CRT av som standard')
+    # sidefelt-terskel: margane mellom spelflata og skjermkanten. Terskel = breidda på klynga + 8 px (pluss-krysset er 3 × 60 + 2 × 4 = 188 px); 64 px held berre for ei enkelt kolonne.
+    out = {}
+    for vp in VIEWPORTS + [WIDE, (1366, 412)]:
+        c.pg.set_viewport_size({'width': vp[0], 'height': vp[1]}); c.pg.wait_for_timeout(120); c.ev('window.__rr.setSet({bsize:"M",tuck:"right",left:false}); window.__rr.relayout()'); L = c.ev('window.__rr.layout()'); out[f'{vp[0]}x{vp[1]}'] = {'modus': L['mode'], 'storleik': L['size'], 'sidefelt_px': [round(L['marginL'], 1), round(L['marginR'], 1)], 'knappar_over_spelflata': len(L['safe'])}
+    check(out['892x412']['modus'] == 'over' and out['1280x412']['modus'] == 'side' and out['1366x412']['modus'] == 'side', f'sidefelt-modus: {out}')
+    check(out['892x412']['storleik'] == 'M' and out['800x360']['storleik'] == 'S' and out['740x360']['storleik'] == 'S', f'automatisk storleik: {out}')
+    c.clean(); c.close(); return out
+@test
+def L8_rows_footprints_rings(br):
+    """L8.2 (grunnmerke = synlege objekt), L8.3 (to like hinder i nabo-rader: grunnmerka ligg ≥ 24 CSS-px frå kvarandre og har ≥ 3:1 kontrast mot snø), L8.4 (fare-ring berre for hinder i løparen si rad innan framsyn-vindauget; blinkar ikkje ved «mindre blinking»)."""
+    c = Ctx(br, dsf=2); c.go(); out = {}
+    c.ev('window.__rr.manual(true); window.__rr.seed(9); window.__rr.auto(1.0,0); window.__rr.startFree("hodlekveskogen"); window.__rr.inject({next:true}); window.__rr.step(95)')
+    JS2 = """(a) => { const rr = window.__rr, R = rr.R, V = rr.view, res = { frames: 0, bad: 0, vis: 0, mk: 0, ringBad: 0, rings: 0, minAlpha: 9, maxAlpha: -9 }; const W = 640, H = 360;
+      for (let n = 0; n < a.steps; n++) { rr.step(1); const s = rr.sess(); if (!s.cur || s.phase !== 'play') break; if (n % a.every) continue; const r = s.cur, T = r.T; rr.render(1/60); const tf = R.tf, ls = R.ls, st = R.stats; res.frames++;
+        // L8.2: synlege objekt (bunnpunkt innanfor ramma) mot teikna grunnmerke innanfor ramma
+        let vis = 0; const inC = (X, Y) => X >= 0 && X <= W && Y >= 0 && Y <= H; for (const o of T.obs) { if (o.x > r.x + 900 || o.x < r.x - 700) continue; const ox = o.mover ? o.x + o.osc + o.osc * Math.sin(o.ph + r.t * 1.7) : o.x, x = ox + o.w / 2, gy = T.gAt(x, o.lane), d = (r.lp - o.lane) * ls; if (inC(V.tfX(tf, x, gy, d), V.tfY(tf, x, gy, d))) vis++; }
+        for (let i = 0; i < T.picks.length; i++) { const p = T.picks[i]; if (r.got[i] || p.x > r.x + 900 || p.x < r.x - 700) continue; const gy = T.gAt(p.x, p.lane), d = (r.lp - p.lane) * ls; if (inC(V.tfX(tf, p.x, gy, d), V.tfY(tf, p.x, gy, d))) vis++; }
+        for (const rl of T.rails) { const mx = (rl.x + rl.xe) / 2, gy = T.gAt(mx, rl.lane), d = (r.lp - rl.lane) * ls; if (rl.xe < r.x - 700 || rl.x > r.x + 900) continue; if (inC(V.tfX(tf, mx, gy, d), V.tfY(tf, mx, gy, d))) vis++; }
+        let mk = 0; for (let i = 0; i < st.nmp; i++) { const X = st.markPts[2 * i], Y = st.markPts[2 * i + 1]; if (inC(X, Y)) mk++; } res.vis += vis; res.mk += mk; if (vis !== mk) res.bad++;
+        // L8.4: ringar = hinder i løparen si rad innan vindauget
+        const lane = Math.round(r.lp), win = V.winTime(Math.max(r.vx, 120)), exp = []; for (const o of T.obs) { const x = (o.mover ? o.x + o.osc + o.osc * Math.sin(o.ph + r.t * 1.7) : o.x) + o.w / 2; if (o.lane === lane && x - r.x > -12 && x - r.x < r.vx * win + 30 && x > r.x - 700 && x < r.x + 900) exp.push(o.id); } const got = Array.from(st.ringIds.slice(0, st.nrings)); exp.sort((a, b) => a - b); got.sort((a, b) => a - b); res.rings += got.length; if (JSON.stringify(exp) !== JSON.stringify(got)) res.ringBad++; res.minAlpha = Math.min(res.minAlpha, st.ringAlpha); res.maxAlpha = Math.max(res.maxAlpha, st.ringAlpha); }
+      return res; }"""
+    r = c.ev(JS2, {'steps': 1400, 'every': 7}); check(r['bad'] == 0, f"L8.2: grunnmerke ≠ synlege objekt i {r['bad']} av {r['frames']} rammer ({r['mk']} mot {r['vis']})"); check(r['ringBad'] == 0, f"L8.4: fare-ringen er ikkje berre for hinder i løparen si rad innan vindauget ({r['ringBad']} rammer feil)"); check(r['rings'] > 3, 'fare-ringar vart vist'); check(r['maxAlpha'] - r['minAlpha'] > 0.01, 'ringen pulserer rolig utan «mindre blinking»')
+    out['L8_2'] = {'rammer': r['frames'], 'synlege_objekt': r['vis'], 'grunnmerke': r['mk']}; out['L8_4'] = {'ringar_vist': r['rings'], 'feil_rammer': r['ringBad']}
+    c.ev('window.__rr.setSet({reduceFx:true})'); r2 = c.ev(JS2, {'steps': 400, 'every': 5}); check(r2['maxAlpha'] - r2['minAlpha'] < 1e-9, 'L8.4: med «mindre blinking» blinkar ikkje ringen'); out['L8_4_reduceFx_alfa'] = [r2['minAlpha'], r2['maxAlpha']]; c.ev('window.__rr.setSet({reduceFx:false})')
+    # L8.3: to like hinder i nabo-rader, same x
+    P3 = """() => { const rr = window.__rr, R = rr.R, V = rr.view; rr.startFree('hodlekveskogen'); rr.inject({next:true}); rr.step(95); const s = rr.sess(), r = s.cur, T = r.T; r.invuln = 9999; r.lp = r.laneFrom = r.laneTo = 2; const D_ = { h: 42, w: 26, dmg: 24, tall: true }; const x = Math.round(r.x + 180);
+      T.obs = T.obs.filter(o => o.x < r.x - 800 || o.x > r.x + 900); for (const lane of [3, 4]) { const o = { k: 'bigstein', d: D_, x, w: 26, xe: x + 26, h: 42, lane, m: 1 << lane, id: 0 }; T.obs.push(o); } T.obs.sort((a, b) => a.x - b.x); T.obs.forEach((o, i) => { o.id = i; }); T.picks = T.picks.filter(p => p.x < r.x - 800 || p.x > r.x + 900); r.oi = 0; R.fade = 0; for (let i = 0; i < 3; i++) rr.render(1/60);
+      const tf = R.tf, ls = R.ls, u = rr.layout().u, rs = rr.G.rs, cv = document.getElementById('spel'), cx = cv.getContext('2d');
+      const pos = [3, 4].map(l => { const gy = T.gAt(x + 13, l), d = (r.lp - l) * ls; return [V.tfX(tf, x + 13, gy, d), V.tfY(tf, x + 13, gy, d)]; }); const gap = Math.hypot(pos[1][0] - pos[0][0], pos[1][1] - pos[0][1]) * u;
+      const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const rx = 13 + 4, ry = 3.8, z = tf.z; const res = { gap, contrast: [] };
+      for (const p of pos) { // mørkaste piksel i eit lite vindauge kring nedre kant av grunnmerket, mot snø 14 px under (utan overlapp)
+        const px = Math.round(p[0] * rs), py = Math.round((p[1] + ry * z) * rs); let best = 1e9, snow = 0; const d = cx.getImageData(px - 40, py - 12, 81, 40).data; for (let i = 0; i < d.length; i += 4) { const L_ = lum(d[i], d[i + 1], d[i + 2]); best = Math.min(best, L_); snow = Math.max(snow, L_); } const ls_ = snow; res.contrast.push((Math.max(best, ls_) + 0.05) / (Math.min(best, ls_) + 0.05)); }
+      return res; }"""
+    r3 = c.ev(P3); check(r3['gap'] >= 24, f"L8.3: grunnmerka ligg {r3['gap']:.2f} CSS-px frå kvarandre (≥ 24)"); check(min(r3['contrast']) >= 3, f"L8.3: kontrast grunnmerke mot snø {r3['contrast']} (≥ 3:1)"); out['L8_3'] = {'avstand_css_px': round(r3['gap'], 2), 'kontrast': [round(x, 2) for x in r3['contrast']]}
+    c.shot('radavstand_to_hinder', 'l8'); c.clean(); c.close(); return out
+@test
+def S5_S6_S11_hints_pause_access(br):
+    """S5: første-gongs-hint blir viste, forsvinn og kjem ikkje att (maks 2 gonger totalt, 1 gong per økt; aldri medan Rampage/kombo er aktiv). S6: pause-panelet har snarvegar og spelet autopausar ved blur og visibilitychange. S11: landingsguiden er av i Bumsar, fargeblind-modus endrar fargar for boost, fartsfelt, spor, trygg line, rail-hint og fare-ring."""
+    c = Ctx(br, dsf=1); c.go(); out = {}
+    def fresh(stage='holen', seed=4):
+        c.ev(f'window.__rr.manual(true); window.__rr.seed({seed}); window.__rr.auto(null); window.__rr.startFree("{stage}"); window.__rr.inject({{next:true}}); window.__rr.step(95)'); c.ev('(()=>{const r=window.__rr.sess().cur; r.invuln=9999; r.pi=r.oi=r.rli=r.di=1e9;})()')
+    c.ev('window.__rr.setProg({flags:{}})'); shown = {}
+    COND = {'grab': "r.t = 2; r.air = false; r.vx = 200;", 'tuck': "r.t = 6; r.air = false; r.vx = 150; r.tuck = false;", 'air': "r.t = 3; r.air = true; r.airStart = r.t - 0.5; r.y = r.T.gAt(r.x, r.lp) - 60; r.mv = []; r.vy = -50;", 'rail': "r.grind = {rl: r.T.rails[0] || {}, t: 1, b: 0, v: 200, acc: 0, pt: 0, streak: 0, lastTr: -9, grabHeld: false, spinHeld: false, end: false}; r.air = false;", 'lane': "r.t = 5; r.air = false; r.laneP = 1; window.__rr.R.stats.nrings = 1;"}
+    for hid in ('grab', 'tuck', 'air', 'rail', 'lane'):
+        for rep in range(3):
+            fresh(); c.ev('window.__rr.R.hint = null')
+            for k in ('grab', 'tuck', 'air', 'rail', 'lane'):
+                if k != hid: c.ev(f'window.__rr.G.hintSeen["{k}"] = 1')
+            c.ev(f'(()=>{{const rr=window.__rr, r=rr.sess().cur; {COND[hid]} rr.hintTick(rr.sess());}})()'); h = c.ev('window.__rr.R.hint && window.__rr.R.hint.id'); cnt0 = c.ev(f'(window.__rr.prog().flags["h:{hid}"]||0)')
+            if cnt0 >= 2: check(h is None, f'S5: hint «{hid}» kjem ikkje att etter 2 visingar (flagg {cnt0})'); shown[hid] = cnt0; continue
+            check(h == hid, f'S5: hint «{hid}» blir vist (rep {rep}): {h}')
+            c.ev(f'(()=>{{const rr=window.__rr, r=rr.sess().cur; {COND[hid]}; for (let i = 0; i < 400; i++) {{ rr.render(1/60); {COND[hid].replace("r.t = ", "r.t = ").replace("window.__rr.R.stats.nrings = 1;", "")} }} }})()')
+            cnt1 = c.ev(f'(window.__rr.prog().flags["h:{hid}"]||0)'); check(cnt1 == cnt0 + 1, f'S5: hint «{hid}» vart talt som vist ({cnt0} → {cnt1})'); check(c.ev('window.__rr.R.hint') is None, f'S5: hint «{hid}» forsvann av seg sjølv')
+            c.ev(f'(()=>{{const rr=window.__rr, r=rr.sess().cur; {COND[hid]} rr.hintTick(rr.sess());}})()'); check(c.ev('window.__rr.R.hint') is None, f'S5: hint «{hid}» kjem ikkje att i same økt'); shown[hid] = cnt1
+    check(all(v == 2 for v in shown.values()), f'S5: kvart hint vist maks 2 gonger: {shown}'); out['hint_visingar'] = shown
+    # aldri medan Rampage eller kombo er aktiv
+    c.ev('window.__rr.setProg({flags:{}})'); fresh(); c.ev('(()=>{const rr=window.__rr, r=rr.sess().cur; r.t = 2; r.rampT = 4; rr.hintTick(rr.sess());})()'); check(c.ev('window.__rr.R.hint') is None, 'S5: ingen hint medan Rampage er aktiv'); c.ev('(()=>{const rr=window.__rr, r=rr.sess().cur; r.rampT = 0; r.mult = 3; rr.hintTick(rr.sess());})()'); check(c.ev('window.__rr.R.hint') is None, 'S5: ingen hint medan kombo er aktiv')
+    # hint-plassering: aldri over løparen eller ein knapp
+    fresh(); c.ev('window.__rr.setProg({flags:{}}); (()=>{const rr=window.__rr, r=rr.sess().cur; r.t = 2; rr.hintTick(rr.sess()); for (let i = 0; i < 20; i++) rr.render(1/60);})()'); hr = c.ev("(()=>{const R=window.__rr.R; for (let i=0;i<R.nhr;i++) if (R.hr[i].k==='hint') return {...R.hr[i], rr:{...R.rr}, safe: window.__rr.layout().safe}; return null})()")
+    check(hr is not None, 'S5: hint er teikna'); 
+    over = any(hr['x0'] < b['x1'] and hr['x1'] > b['x0'] and hr['y0'] < b['y1'] and hr['y1'] > b['y0'] for b in hr['safe']) or (hr['x0'] < hr['rr']['x1'] and hr['x1'] > hr['rr']['x0'] and hr['y0'] < hr['rr']['y1'] and hr['y1'] > hr['rr']['y0']); check(not over, f'S5: hint ligg ikkje over løparen eller ein knapp: {hr}')
+    # ---- S6: pause-panel og autopause ----
+    fresh(); c.ev('window.dispatchEvent(new Event("blur"))'); check(c.ev('window.__rr.G.paused') is True, 'S6: autopause ved blur'); c.ev('window.__rr.act("resume")'); check(c.ev('window.__rr.G.paused') is False, 'resume')
+    c.ev('Object.defineProperty(document, "hidden", {configurable: true, get: () => true}); document.dispatchEvent(new Event("visibilitychange"))'); check(c.ev('window.__rr.G.paused') is True, 'S6: autopause ved visibilitychange (fanen blir skjult)'); c.ev('Object.defineProperty(document, "hidden", {configurable: true, get: () => false}); window.__rr.act("resume")')
+    c.ev('window.__rr.act("pause")'); txt = c.ev('document.getElementById("panel").textContent').upper(); check('PAUSE' in txt and all(k in txt for k in ('CRT', 'PRAT', 'MUSIKK', 'TUCK-SIDE', 'RADLINJER')), f'S6: pause-panel med snarvegar: {txt[:120]}')
+    c.pg.click('[data-act=toggle][data-key=crt]'); check(c.ev('window.__rr.set().crt') is True and 'PAUSE' in c.ev('document.getElementById("panel").textContent').upper(), 'S6: CRT-snarveg (panelet blir ståande)')
+    c.pg.click('[data-act=setval][data-key=chat][data-val=full]'); check(c.ev('window.__rr.set().chat') == 'full', 'S6: Prat-snarveg')
+    c.pg.click('[data-act=toggle][data-key=music]'); check(c.ev('window.__rr.set().music') is False, 'S6: Musikk-snarveg')
+    c.pg.click('[data-act=setval][data-key=tuck][data-val=left]'); check(c.ev('window.__rr.set().tuck') == 'left', 'S6: TUCK-side-snarveg')
+    c.pg.click('[data-act=setval][data-key=lines][data-val=tydeleg]'); check(c.ev('window.__rr.set().lines') == 'tydeleg', 'S6: Radlinjer-snarveg'); c.shot('pause_panel', 's6')
+    c.ev('window.__rr.act("resume"); window.__rr.setSet({tuck:"right", lines:"lett", crt:false, music:true, chat:"lite"})'); out['pause'] = 'ok'
+    # ---- S11: landingsguide av i Bumsar, fargeblind-palett ----
+    c.ev('window.__rr.setSet({diff:"bumsar", guide:true})'); c.ev('window.__rr.manual(true); window.__rr.seed(4); window.__rr.auto(null); window.__rr.startFree("neuman"); window.__rr.inject({next:true}); window.__rr.step(95)')
+    g = c.ev('(()=>{const rr=window.__rr, r=rr.sess().cur; r.invuln=9999; r.air=true; r.airStart=r.t-0.3; r.vy=-300; r.y=r.T.gAt(r.x,r.lp)-80; rr.render(1/60); const a=rr.R.stats.guide; rr.setSet({diff:"lokal"}); return [a, r.diff.guide];})()'); check(g[0] is False and g[1] is False, f'S11: landingsguiden er av i Bumsar: {g}')
+    c.ev('window.__rr.setSet({diff:"lokal"}); window.__rr.startFree("neuman"); window.__rr.inject({next:true}); window.__rr.step(95)'); g2 = c.ev('(()=>{const rr=window.__rr, r=rr.sess().cur; r.invuln=9999; r.air=true; r.airStart=r.t-0.3; r.vy=-300; r.y=r.T.gAt(r.x,r.lp)-80; rr.render(1/60); return rr.R.stats.guide})()'); check(g2 is True, 'S11: landingsguiden er på i Lokal')
+    COLS = """(cb) => { const rr = window.__rr, R = rr.R; rr.setSet({cb}); const s = rr.sess(), r = s.cur, T = r.T; r.invuln = 9999; r.mult = 1; R.fade = 0; for (const k of Object.keys(R.stats.col)) R.stats.col[k] = '';
+      const keep = {}; const snap = () => { for (const k of Object.keys(R.stats.col)) if (R.stats.col[k]) keep[k] = R.stats.col[k]; };
+      const mkp = (k, dx, lane) => ({ x: Math.round(r.x + dx), lane, k, dy: 0, id: 0 });
+      // fase 1: boost-ikon, fartsfelt, spor og fare-ring (hinder i løparen si rad innan vindauget)
+      T.picks = T.picks.filter(p => p.x < r.x - 800 || p.x > r.x + 900); T.picks.push(mkp('turbo', 90, r.laneTo), mkp('fartsfelt', 140, r.laneTo)); T.picks.sort((a, b) => a.x - b.x).forEach((p, i) => { p.id = i; }); r.pi = 0;
+      const D_ = { h: 14, w: 20, dmg: 14, small: true, low: true }; T.obs = T.obs.filter(o => o.x < r.x - 800 || o.x > r.x + 900); T.obs.push({ k: 'stein', d: D_, x: Math.round(r.x + 100), w: 20, xe: Math.round(r.x + 120), h: 14, lane: Math.round(r.lp), m: 1 << Math.round(r.lp), id: 0 }); T.obs.sort((a, b) => a.x - b.x).forEach((o, i) => { o.id = i; }); r.oi = 0;
+      for (let i = 0; i < 30; i++) { r.vx = 300; r.tuck = false; rr.render(1/60); } snap();
+      // fase 2: trygg-line-merke (hopplepp med minstefart) i sikte
+      const lip = T.lips.find(l => l.lane == null && l.x > r.x + 300); if (lip) { r.x = lip.x - 140; r.y = T.gAt(r.x, r.lp); r.vx = 300; r.li = lip.i; r.pi = r.oi = 1e9; for (let i = 0; i < 6; i++) rr.render(1/60); snap(); }
+      // fase 3: rail-hint (grøn/blå markør ved neste rail)
+      if (T.rails.length) { const rl = T.rails.find(q => q.x > r.x + 300) || T.rails[0]; rl.za = rl.x - 200; r.x = rl.x - 200; r.lp = r.laneFrom = r.laneTo = rl.lane; r.y = T.gAt(r.x, r.lp); r.pi = r.oi = 1e9; for (let i = 0; i < 6; i++) rr.render(1/60); snap(); }
+      return keep; }"""
+    c.ev('window.__rr.setSet({diff:"lokal"}); window.__rr.startFree("neuman"); window.__rr.inject({next:true}); window.__rr.step(95)'); a0 = c.ev(COLS, False); c.ev('window.__rr.startFree("neuman"); window.__rr.inject({next:true}); window.__rr.step(95)'); a1 = c.ev(COLS, True)
+    diff = {k: (a0[k], a1[k]) for k in a0 if a0[k] == a1[k] or not a0[k]}; check(not diff, f'S11: fargeblind-modus endrar alle seks palettar (boost, fartsfelt, spor, trygg line, rail-hint, fare-ring): lik/mangler {diff}; {a0} → {a1}'); out['cb_paletter'] = {k: [a0[k], a1[k]] for k in a0}
+    c.ev('window.__rr.setSet({cb:false})'); c.clean(); c.close(); return out
 
 def main():
     want = [a for a in sys.argv[1:] if not a.startswith('-')]

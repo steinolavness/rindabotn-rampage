@@ -123,7 +123,7 @@ test('U10 lagring: toppliste, spøkelse, korrupt lagring gjev standardverdiar (p
   assert.deepEqual(store.settings(), DEFAULT_SETTINGS); assert.equal(store.prog().rounds, 0); assert.deepEqual(store.scores('total'), []); assert.equal(store.ghost('holen'), null);
   for (let i = 0; i < 14; i++) store.addScore('t', { n: 'AB' + (i % 3), s: (i + 1) * 1000, t: 10, d: '2027-01-01' }); const a = store.scores('t'); assert.equal(a.length, 10); assert.equal(a[0].s, 14000); assert.ok(a.every((e, i) => i === 0 || a[i - 1].s >= e.s)); assert.equal(store.rank('t', 500), -1); assert.equal(store.rank('t', 20000), 0); assert.equal(store.addScore('t', { n: 'ZZZ', s: 20000, t: 0, d: 'x' }), 0);
   const gh = [10, 20, 1, 50, 60, 5, 90, 100, 9]; assert.deepEqual(decodeGhost(encodeGhost(gh)), gh); store.saveGhost('holen', 123, gh); assert.deepEqual(store.ghost('holen').a, gh); const gp = ghostAt(gh, 0.05); assert.ok(gp.x > 10 && gp.x < 50);
-  store.saveSettings({ ...store.settings(), crt: false }); assert.equal(store.settings().crt, false); store.reset(); assert.equal(store.settings().crt, true); assert.equal(store.scores('t').length, 0);
+  store.saveSettings({ ...store.settings(), crt: true }); assert.equal(store.settings().crt, true, 'brukaren kan slå CRT på'); store.reset(); assert.equal(store.settings().crt, false, 'v2.1: CRT er av som standard'); assert.equal(store.settings().ui, 2); assert.equal(store.settings().bsize, 'M'); assert.equal(store.settings().chat, 'lite'); assert.equal(store.settings().vChat, 0.5); assert.equal(store.scores('t').length, 0);
 });
 test('U13 migrering rr1 → rr2 bevarer framdrift, toppliste, merke og selfie (utan å slette rr1); korrupt data gjev standardverdiar', async () => {
   const mem = {}; globalThis.localStorage = memLS(mem);
@@ -158,8 +158,12 @@ test('U11 statisk: filer, relative stiar, ingen eksterne URL-ar, precache = file
   const eng = strip(fs.readFileSync(path.join(ROOT, 'js/engine.js'), 'utf8')); assert.ok(!/\bDate\b|Math\.random|document\.|window\.|localStorage/.test(eng), 'engine er rein (ingen Date, Math.random, DOM)');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); assert.match(html, /<canvas id="spel"/); assert.match(html, /manifest\.webmanifest/); assert.match(html, /lang="nn"/); assert.match(html, /<style>/); assert.ok(!/rel="stylesheet"/.test(html), 'CSS ligg i index.html'); assert.match(html, /src="js\/app\.js"/);
   const dataTxt = fs.readFileSync(path.join(ROOT, 'js/data.js'), 'utf8'); assert.ok(dataTxt.includes('Spel, ikkje turplanlegging. Sjekk varsom.no før ekte fjellturar.'));
-  const ver = sw.match(/CACHE_VERSION = '([^']+)'/)[1]; assert.equal(ver, D.NAMN.versjon); assert.ok(+ver.match(/-v(\d+)$/)[1] > 2, 'cache-versjonen er auka frå v1 (rindabotn-rampage-v2)');
-  for (const b of ['back', 'front', 'spin', 'grab', 'jump', 'up', 'down', 'left', 'right', 'tuck', 'rampage', 'boost']) assert.ok(html.includes('data-btn="' + b + '"'), 'knapp ' + b); assert.ok(/--bs: 64px/.test(html) && /min-width: 56px/.test(html) && /min-height: 56px/.test(html), 'knappar ≥ 56 px');
+  const ver = sw.match(/CACHE_VERSION = '([^']+)'/)[1]; assert.equal(ver, D.NAMN.versjon); assert.ok(+ver.match(/-v(\d+)$/)[1] > 3, 'cache-versjonen er auka frå v2 (rindabotn-rampage-v3)'); assert.equal(ver, 'rindabotn-rampage-v4'); assert.equal(D.NAMN.spelVersjon, '2.1.0'); assert.equal(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version, '2.1.0');
+  for (const b of ['back', 'front', 'spin', 'grab', 'up', 'down', 'left', 'right', 'tuck', 'rampage', 'boost']) assert.ok(html.includes('data-btn="' + b + '"'), 'knapp ' + b);
+    assert.ok(!html.includes('data-btn="jump"') && !/>\s*HOPP\s*<\/button>/.test(html), 'v2.1: ingen eigen HOPP-knapp');
+    assert.ok(/min-width: 56px/.test(html) && /min-height: 56px/.test(html), 'knappar ≥ 56 px');
+    const ord = ['back', 'front', 'spin', 'grab'].map((b) => html.indexOf('data-btn="' + b + '"')); assert.ok(ord.every((v, i) => i === 0 || v > ord[i - 1]), 'triksknappane står i rekkjefølgja BACK, FRONT, 360, GRAB (stabla ovanfrå og ned)');
+    assert.ok(!/<div id="stage" class="crt"/.test(html), 'CRT er av som standard'); assert.ok(html.indexOf('id="pad"') > html.indexOf('id="stage"') && /<\/div>\s*<\/div>\s*<\/div>\s*<div id="pad"/.test(html), '#pad ligg utanfor #stage (kan liggje i sidefelta)');
 });
 test('U12 filtal: prosjektet har maks 20 filer (utan genererte testresultat i tests/ut/)', () => {
   const all = []; const walk = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const rel = d ? d + '/' + e.name : e.name; if (e.isDirectory()) { if (['node_modules', '.git', '__pycache__', 'ut'].includes(e.name) || rel === 'tests/ut') continue; walk(rel); } else all.push(rel); } }; walk('');
@@ -273,7 +277,8 @@ test('N5 boost: stabling (maks 3), varigheit, slow-motion i speltid, skjold, mag
   { const q = mk('holen', 2).r; q.x = 100; q.pi = 1e9; V2.giveBoost(q, 'kaffi'); assert.equal(q.slot, 'kaffi', 'lagra boost'); go(q, act({ boost: true }), 1); const t1 = q.t, tl1 = q.timeLeft; go(q, act(), 240); assert.ok(Math.abs((q.t - t1) - 2.0) < 0.2 && Math.abs((tl1 - q.timeLeft) - 2.0) < 0.2, `slow-motion: 4 s ekte = 2 s speltid (${(q.t - t1).toFixed(2)})`); assert.equal(q.fx.kaffi, 0); }
   { const { T, r: q } = mk('holen', 2); q.pi = 1e9; V2.giveBoost(q, 'dunjakke'); const o = T.obs.find((x) => !x.d.low && !x.d.soft && !x.mover); q.x = o.x - 3; q.lp = q.laneFrom = q.laneTo = o.lane; q.y = T.gAt(q.x, q.lp); q.vx = 200; q.oi = Math.max(0, o.id - 2); go(q, act(), 12); assert.equal(q.crashes, 0, 'skjold tek krasjen'); assert.equal(q.shieldSaved, 1); assert.equal(q.fx.dunjakke, 0);
     const o2 = T.obs.find((x, i) => i > o.id && !x.d.low && !x.d.soft && !x.mover && x.x > o.x + 400); q.invuln = 0; q.x = o2.x - 3; q.lp = q.laneFrom = q.laneTo = o2.lane; q.y = T.gAt(q.x, q.lp); q.oi = Math.max(0, o2.id - 2); q.vx = 200; go(q, act(), 12); assert.equal(q.crashes, 1, 'berre éin krasj blir absorbert'); }
-  { const { T, r: q } = mk('holen', 2); const p = T.picks.find((x) => x.k === 'lunsj'); q.x = p.x - 70; q.lp = q.laneFrom = q.laneTo = clamp(p.lane + 1, 0, T.nl - 1); q.y = T.gAt(q.x, q.lp); q.vx = 200; q.pi = Math.max(0, p.id - 2); q.oi = 1e9; V2.giveBoost(q, 'magnet'); const e0 = q.pickCount.lunsj || 0; go(q, act(), 40); assert.ok(q.got[p.id], 'magnet trekkjer samleobjekt (naborad, 70 px)'); void e0; }
+  { const { T, r: q } = mk('holen', 2); const p = T.picks.find((x) => x.k === 'lunsj'); q.x = p.x - 70; q.lp = q.laneFrom = q.laneTo = clamp(p.lane + 1, 0, T.nl - 1); q.y = T.gAt(q.x, q.lp); q.vx = 200; q.pi = Math.max(0, p.id - 2); q.oi = 1e9; V2.giveBoost(q, 'magnet'); const e0 = q.pickCount.lunsj || 0; go(q, act(), 3); assert.ok(q.got[p.id], 'magnet trekkjer samleobjekt i naborad frå 70 px: samla innan 3 steg (≈ 10 px køyrd)'); go(q, act(), 37); assert.ok(q.got[p.id]); void e0;
+      { const n = mk('holen', 2).r; n.pi = Math.max(0, p.id - 2); n.oi = 1e9; n.x = p.x - 70; n.lp = n.laneFrom = n.laneTo = clamp(p.lane + 1, 0, T.nl - 1); n.y = T.gAt(n.x, n.lp); n.vx = 200; go(n, act(), 3); assert.ok(!n.got[p.id], 'utan magnet: ikkje samla frå 70 px'); } }
   { const q = mk('holen', 2).r; q.pi = 1e9; const t0 = q.timeLeft; V2.giveBoost(q, 'tidsklokke'); assert.ok(Math.abs(q.timeLeft - t0 - 5) < 1e-9, 'tidsklokke +5 s'); }
   { const T = C.makeTerrain(D.STAGES.neuman, 3, 0, { shortcuts: 1 }), lip = T.lips.find((l) => l.lane == null && !l.big); const kick = (pil) => { const q = V2.newRun(T, {}); q.x = lip.x - 3; q.lp = q.laneFrom = q.laneTo = T.mid; q.y = T.gAt(q.x, q.lp); q.vx = 300; q.li = lip.i; q.pi = q.oi = q.rli = 1e9; if (pil) q.fx.luftpute = 40; for (let i = 0; i < 20 && !q.air; i++) go(q, act(), 1); return q; }; const a = kick(false), b = kick(true); assert.ok(a.air && b.air && Math.abs(b.vy / a.vy - 1.3) < 0.04, 'luftpute +30 % pop på kicker: ' + b.vy / a.vy); assert.equal(b.fx.luftpute, 0, 'brukt opp'); }
   { const q = mk('holen', 2).r; q.pi = 1e9; q.x = 100; q.meter = 30; V2.giveBoost(q, 'mini'); go(q, act({ boost: true }), 1); assert.ok(q.rampT > 2.9 && q.rampMini && q.meter === 30, 'mini-Rampage brukar ikkje måleren'); go(q, act(), 190); assert.equal(q.rampT, 0); assert.equal(q.meter, 30, 'måleren er urørt etter mini-Rampage'); }
@@ -347,7 +352,7 @@ test('N11 inngangslag: same handlingsmodell frå knappar, tastatur, klassisk tou
   const viaRobot = () => (i) => { const p = plan(i), A = V2.newAction(); A.hopp = p.jumpDown; A.hoppHold = i >= 6 && i < 9; A.trick.back = p.back; A.trick.grab = p.grab; return A; };
   const ref = run(viaRobot()); assert.ok(ref.seen.includes('kick') && ref.seen.includes('trick'), 'scenario gir hopp og triks: ' + ref.seen); for (const [n, f] of [['knappar', viaButtons], ['tastatur', viaKeys], ['klassisk touch', viaClassic]]) assert.deepEqual(run(f()), ref, 'same utfall frå ' + n);
   const A = V2.newAction(); for (const k of ['rad', 'tuck', 'hopp', 'hoppHold', 'lean', 'trick', 'rampage', 'boost']) assert.ok(k in A); for (const k of ['back', 'front', 'spin', 'grab']) assert.ok(k in A.trick);
-  const b = botAlpine(mk('holen', 1).r, { skill: 1 }); assert.ok(V2.isAction(b), 'roboten gir handlingar'); const ab = new V2.ActionBuilder(); ab.key('ArrowUp', true); assert.equal(ab.poll().rad, 1); ab.key('ArrowDown', true); assert.equal(ab.poll().rad, -1); ab.key('ShiftLeft', true); assert.ok(ab.poll().tuck); ab.key('ArrowLeft', true); ab.key('KeyL', true); const q = ab.poll(); assert.equal(q.lean, -1); assert.ok(q.trick.spin); ab.key('ArrowLeft', false); ab.key('ArrowRight', true); assert.equal(ab.poll().lean, 1); ab.key('KeyR', true); assert.ok(ab.poll().rampage); ab.key('KeyB', true); assert.ok(ab.poll().boost);
+  const b = botAlpine(mk('holen', 1).r, { skill: 1 }); assert.ok(V2.isAction(b), 'roboten gir handlingar'); const ab = new V2.ActionBuilder(); ab.key('ArrowUp', true); assert.equal(ab.poll().rad, 1); ab.key('ArrowDown', true); assert.equal(ab.poll().rad, -1); ab.key('ShiftLeft', true); assert.ok(ab.poll().tuck); ab.key('ArrowLeft', true); ab.key('KeyL', true); const q = ab.poll({ air: true }); assert.equal(q.lean, -1); assert.ok(q.trick.spin); ab.key('ArrowLeft', false); ab.key('ArrowRight', true); assert.equal(ab.poll().lean, 1); ab.key('KeyR', true); assert.ok(ab.poll().rampage); ab.key('KeyB', true); assert.ok(ab.poll().boost);
   // 360 går i retninga du sist styrde; utan retning mot høgre
   { const { r } = base(); launch(r, -900); r.lastLean = 0; go(r, act({ trick: { spin: true } }), 1); assert.equal(r.mv[0].dir, 1, 'utan retning: høgre'); const q = base().r; launch(q, -900); go(q, act({ lean: -1 }), 3); go(q, act({ trick: { spin: true } }), 1); assert.equal(q.mv[0].dir, -1, 'siste retning: venstre'); }
   // legacy v1-format blir omsett: swipe → triks, laneMove → rad
@@ -362,4 +367,155 @@ test('N12 kontrollar og data: A1 knapp-ID-ar, 10+ boost, ≥ 50 merke, 27 triks,
   assert.ok(D.SAFETY.includes('Sjekk varsom.no')); assert.equal(D.QUEST_LIST.length, 27); for (const st of Object.values(D.QUESTS)) assert.equal(st.length, 3, '3 oppdrag per strekk');
   const p = D.defaultProgress(); const res = { id: 'park', type: 'alpine', done: 'finish', tricks: 3, near: 0, medal: 1, grade: 'B', fullRail: 1, gangMax: 4, judgeAvg: 75, trickList: [{ id: 'fosshaugflipp', c: 4, b: 900 }], boostKinds: ['turbo'], topKmh: 90 }; const nyQ = D.applyStageToProgress(p, res); assert.ok(nyQ.map((q) => q.id).includes('q_park_1') && nyQ.map((q) => q.id).includes('q_park_2') && nyQ.map((q) => q.id).includes('q_park_3')); assert.equal(D.masteryOf(p.book.fosshaugflipp), 1); assert.ok(p.flags['b:turbo'] && p.maxGang === 4); assert.ok(D.awardBadges(p, { res, ev: 'stageEnd' }, 'x').includes('oppdrag_park'));
   for (const id of ['park', 'bomb', 'gunvordalen', 'hodlekveskogen']) assert.ok(D.STAGES[id]); for (const o of D.OUTFITS) assert.ok(D.meets(o.need, { ...D.defaultProgress(), quests: Object.fromEntries(D.QUEST_LIST.map((q) => [q.id, 1])), maxGang: 4, secrets: { konami: true }, badges: { runde1: 1, fyrste_blaafjell: 1, pulk_heil: 1 } }) !== undefined);
+});
+// =====================================================================================
+// v2.1: nye einingstestar (U14, N13–N16). Browser-testane (L1–L4, L6, L7.2, L8.2–5) ligg i tests/e2e.py.
+// =====================================================================================
+import * as VW from '../js/view.js';
+const stubCtx = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : (k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : k === 'createPattern' ? () => ({}) : k === 'measureText' ? () => ({ width: 10 }) : () => {})), set: (t, k, v) => { t[k] = v; return true; } });
+const stubDoc = () => { const ctx = stubCtx(); globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx, toDataURL: () => 'data:' }), getElementById: () => null }; return ctx; };
+test('U14 render-smoketest (S1): Renderer.draw og screens.* for alle strekktypar og HUD-tilstandar utan unntak', () => {
+  const ctx = stubCtx(); stubDoc(); const R = new VW.Renderer({ getContext: () => ctx }); R.setLayout({ u: 1.14, safe: [{ x0: 500, y0: 300, x1: 640, y1: 360, id: 'tuck' }], padOn: true, span0: 130, span1: 510 }); R.setRS(2);
+  const mkSess = (stage, seed = 3, lvl = 0) => new Session({ mode: 'free', stage, seed, bot: 1, autoAdvance: true, level: lvl, prog: prog({ rounds: 5, maxGang: 4 }) });
+  const runTo = (S, n) => { for (let i = 0; i < n; i++) { S.update(1 / 60, {}); S.events.length = 0; } return S; };
+  let draws = 0; const draw = (S, g = {}) => { R.draw({ sess: S, gang: g.gang || null, ghostPose: g.ghostPose || null, ...g }, 1 / 60); draws++; };
+  const states = [];
+  for (const id of DRIVE.concat(['bomb'])) {
+    const S = runTo(mkSess(id), 400); while (S.phase === 'banner') S.update(1 / 60, { next: true });
+    const r = S.cur; draw(S); states.push(id + ':ground');
+    r.tuck = true; draw(S); states.push(id + ':tuck');
+    // luft med alle rotasjonar og grab
+    r.air = true; r.airStart = r.t - 0.5; r.vy = -200; r.y = r.T.gAt(r.x, r.lp) - 80; for (const [rotF, spinA, grab] of [[0, 0, false], [-3, 0, false], [2.2, 4, false], [0, 1.6, false], [-6, 3, true]]) { r.rotF = rotF; r.spinA = spinA; r.grabT = grab ? 0.5 : 0; r.grabbed = grab; r.mv = [{ k: 'B', dir: 1, t: 0.3, dur: 0.62 }]; r.mvI = 0; draw(S); } states.push(id + ':air');
+    r.mv = []; r.mvI = 0; r.air = false; r.y = r.T.gAt(r.x, r.lp); r.rotF = r.spinA = 0; r.grabbed = false; r.grabT = 0;
+    r.stun = 0.4; draw(S); r.stun = 0; states.push(id + ':bail');
+    r.rampT = 4; r.meter = 100; r.rampTotal = 8; draw(S); r.mateIds = ['baot', 'soli', 'gjedne', 'pao']; r.mates = 4; r.gangRamp = true; r.glow = 90; draw(S); r.rampT = 0; r.gangRamp = false; states.push(id + ':rampage');
+    r.slot = 'turbo'; r.fx.turbo = 3; r.fx.luftpute = 5; r.shades = 3; r.wax = 4; r.chain = 5; r.mult = 3; draw(S); states.push(id + ':boost');
+    if (r.T.rails.length) { const rl = r.T.rails[0]; r.x = rl.x + 60; r.lp = r.laneFrom = r.laneTo = rl.lane; r.y = r.T.gAt(r.x, r.lp) - 12; r.vx = 220; r.air = true; r.vy = 40; for (let i = 0; i < 6 && !r.grind; i++) V2.stepRun(r, act(), 1 / 60); if (r.grind) { r.trickLog.push({ id: 'nese_slide', n: 'x', pts: 1, t: r.t }); draw(S); r.grind.t = 2; draw(S); states.push(id + ':rail'); } }
+    if (r.T.drops.length) { const d = r.T.drops[0]; r.dropping = d; r.air = true; r.y = r.T.gAt(r.x, r.lp) - 90; draw(S); states.push(id + ':drop'); r.dropping = null; }
+    r.lastLip = { big: true }; r.air = true; r.y = r.T.gAt(r.x, r.lp) - 200; draw(S, {}); states.push(id + ':bigjump');
+  }
+  // hendingar (alle typar), rival og spøkelse, kompisar
+  { const S = runTo(mkSess('park'), 600), g = new V2.Gang(5); g.reset(['baot', 'soli', 'gjedne', 'pao']); S.cur.mateIds = ['baot', 'soli', 'gjedne', 'pao']; S.cur.mates = 4; for (let i = 0; i < 120; i++) g.update(S.cur, 1 / 60, []);
+    const types = ['trick', 'crash', 'pick', 'boostOn', 'boostStored', 'checkpoint', 'combo', 'rampageStart', 'gangRampage', 'meterFull', 'powder', 'land', 'kick', 'near', 'smash', 'shake', 'flash', 'finish', 'timeout', 'continueUsed', 'drift', 'railOn', 'railFull', 'railFall', 'bail', 'mate', 'bigAir', 'dropLand', 'gapClear', 'casing', 'bombZone', 'shield', 'pump', 'balance', 'wallBounce'];
+    for (const t of types) R.onEvents([{ type: t, n: 'Stao-cork-grab', pts: 2340, k: 'lunsj', id: 'turbo', q: 'perfect', bonus: 12, mult: 5, kind: 'bjork', big: true, soft: true, x: S.cur.x, streak: 3, gap: true, mini: false, a: 4, c: '#fff' }], S);
+    R.addBubble({ str: 'Stao no pao', mate: V2.MATE_BY.baot, life: 2.4 }); R.addBubble({ str: 'Kelais gjekk det?', mate: V2.MATE_BY.soli, life: 2.4 }); R.bubble = { str: 'KJETIL: Kelais greidde du det?', t: 0, life: 2.6, col: '#1e6fa8' };
+    R.showHint('lane', 'Radene: ▲▼ byter rad, sjå etter ringen under hinder i di rad'); for (let i = 0; i < 90; i++) draw(S, { gang: g, ghostPose: { x: S.cur.x - 40, y: S.cur.y, lane: 1, air: false, tuck: true } }); states.push('events');
+    assert.ok(R.stats.centerTexts <= 2, 'maks to sentertekstar: ' + R.stats.centerTexts); }
+  // andre strekktypar: motbakke, bonus (3), heis (3), buss, banner, tittel
+  for (const id of ['c_varda', 'c_skar', 'b_tarn', 'b_lunsj', 'b_pudder', 'l1', 'l2', 'l3', 'bus']) { const S = mkSess(id); for (let i = 0; i < 300; i++) { S.update(1 / 60, { next: true }); S.events.length = 0; if (S.cur && S.cur.kind) { /* ok */ } } draw(S); states.push(id); }
+  { const S = mkSess('holen'); draw(S); states.push('banner'); } R.draw({ sess: null, title: true, page: 0 }, 1 / 60); R.attract({ page: 2, demo: false, scores: [{ n: 'ABC', s: 1000 }] }); R.attract({ page: 3, demo: false, scores: [] });
+  // DOM-skjermar (HTML-strengar)
+  const P = prog({ rounds: 5 }); const S2 = runTo(mkSess('park', 5), 14000); const res = S2.results[0] || { id: 'park', type: 'alpine', name: 'x', score: 1, grade: 'A', medal: 2, crashes: 0, tricks: 1, near: 0, judge: { amp: 50, vans: 50, utf: 50, vari: 50, flow: 50, avg: 50 } };
+  const scr = [VW.screens.settings(DEFAULT_SET(), P, true, true, 'kontroll'), ...['grafikk', 'lyd', 'tilgjenge', 'data'].map((t) => VW.screens.settings(DEFAULT_SET(), P, false, false, t)), VW.screens.badges(P), ...['tricks', 'quests', 'stats', 'words'].map((t) => VW.screens.book(t, P)), VW.screens.scores('total', [['total', 'Totalt']], [{ n: 'AAA', s: 1, t: 0, d: 'x' }], 'Totalt'), VW.screens.map(P, true), VW.screens.judge(res.judge || { avg: 1, amp: 1 }, V2.judgeLines(res.judge || { amp: 1, vans: 1, utf: 1, vari: 1, flow: 1, avg: 1 }, 1)), VW.screens.result(res, { jlines: res.judge ? V2.judgeLines(res.judge, 1) : null, quests: [], badges: [] }), VW.screens.cont(1), VW.screens.branch(), VW.screens.name(['A', 'B', 'C'], 'x'), VW.screens.end({ score: 1, grade: 'B', level: 0, stages: 3, continues: 0 }, { title: 't', gang: [] }), VW.screens.hotSetup(2, ['a', 'b']), VW.screens.hotPass(0, 'a', 2), VW.screens.hotWin([{ n: 'a', score: 1, time: 1 }]), VW.screens.pause(DEFAULT_SET()), VW.screens.replayBar('x')];
+  assert.ok(scr.every((h) => typeof h === 'string' && h.length > 10), 'alle skjermar gir HTML'); assert.ok(draws > 80 && states.length > 60, `smoke: ${draws} teikningar, ${states.length} tilstandar`);
+  console.log('U14 render-smoke: ' + draws + ' teikningar i ' + states.length + ' tilstandar + ' + scr.length + ' skjermar utan unntak');
+});
+const DEFAULT_SET = () => ({ ...D.DEFAULT_SETTINGS });
+test('U15 innstillingar: éin-gongs migrering til ui 2 (CRT av, knappestorleik M, Prat lite, vChat 0,5) og knappestorleik L→M→S', async () => {
+  const old = D.migrateSettings({ music: true, crt: true, bsize: 'L', chat: 'full', vChat: 0.8, left: true, oneButton: false });
+  assert.equal(old.crt, false); assert.equal(old.bsize, 'M'); assert.equal(old.chat, 'lite'); assert.equal(old.vChat, 0.5); assert.equal(old.ui, 2); assert.equal(old.left, true, 'andre val blir behaldne');
+  const again = D.migrateSettings({ ...old, crt: true, bsize: 'L' }); assert.equal(again.crt, true, 'migrering skjer berre éin gong (ui = 2): brukaren kan slå CRT på att'); assert.equal(again.bsize, 'L');
+  const mem = {}; globalThis.localStorage = memLS(mem); mem['rr2:settings'] = JSON.stringify({ crt: true, bsize: 'S' }); const { store } = await import('../js/data.js?u15'); const s1 = store.settings(); assert.equal(s1.crt, false); assert.equal(s1.bsize, 'M'); assert.equal(JSON.parse(mem['rr2:settings']).ui, 2); store.saveSettings({ ...s1, crt: true }); assert.equal(store.settings().crt, true);
+  const eff = (await import('../js/app.js?x').catch(() => null)); void eff;
+});
+const RUNW = (id, seed = 3, o = {}) => { const m = mk(id, seed, 0, o); m.r.pi = m.r.oi = m.r.rli = m.r.ri = m.r.di = 1e9; return m; };
+test('N13 inngang (L5): triksknappane gir pop frå bakken, i hopplepp-vindauget, i lufta, på rail og for pulk. Space gir framleis hopp.', () => {
+  const press = (ab, b) => { ab.down(b); }; const ctxOf = (r, sled = false) => ({ air: r.air, grind: !!r.grind, sled, airT: () => V2.popAirTime(r) });
+  // 1) bakken: BACKFLIP = pop + backflip i same steg (utan eigen hopp-knapp)
+  { const { r, T } = RUNW('holen', 3); r.x = 4000; r.vx = 300; r.y = T.gAt(r.x, r.lp); r.li = T.lips.findIndex((l) => l.x > r.x + 400); const ab = new V2.ActionBuilder(); press(ab, 'back'); const A = ab.poll(ctxOf(r)); assert.ok(A.hopp && A.hoppHold && !A.trick.back, 'ground: pop i trykk-rammen'); V2.stepRun(r, A, 1 / 60); assert.ok(r.air, 'pop'); const A2 = ab.poll(ctxOf(r)); assert.ok(A2.trick.back && !A2.hopp, 'flippen blir sendt ved fyrste luft-ramme'); V2.stepRun(r, A2, 1 / 60); assert.equal(r.mv.length, 1); assert.equal(r.mv[0].k, 'B'); const ev = untilLand(r, act()); assert.ok(ev.some((e) => e.type === 'trick' && e.n === 'Fosshaugflipp') && !ev.some((e) => e.type === 'bail'), 'ferdig flipp, ingen bail'); }
+  // 1b) 360 på bakken (◄ halden) = pop + 360 mot venstre
+  { const { r, T } = RUNW('holen', 3); r.x = 4000; r.vx = 300; r.y = T.gAt(r.x, r.lp); const ab = new V2.ActionBuilder(); ab.down('left'); press(ab, 'spin'); let A = ab.poll(ctxOf(r)); assert.ok(A.hopp && !A.trick.spin); V2.stepRun(r, A, 1 / 60); A = ab.poll(ctxOf(r)); assert.ok(A.trick.spin && A.lean === -1); V2.stepRun(r, A, 1 / 60); assert.equal(r.mv.length, 1); assert.equal(r.mv[0].k, 'S'); assert.equal(r.mv[0].dir, -1, '360 følgjer ◄'); }
+  // 2) GRAB på bakken = pop med grab, utan rotasjon
+  { const { r, T } = RUNW('holen', 3); r.x = 4000; r.vx = 300; r.y = T.gAt(r.x, r.lp); const ab = new V2.ActionBuilder(); press(ab, 'grab'); const A = ab.poll(ctxOf(r)); assert.ok(A.hopp && A.trick.grab && !A.trick.back && !A.trick.front && !A.trick.spin, 'GRAB: pop med grab, ingen rotasjon'); V2.stepRun(r, A, 1 / 60); assert.ok(r.air && r.mv.length === 0, 'ingen rotasjon'); let g = 0; for (let i = 0; i < 30 && r.air; i++) { V2.stepRun(r, ab.poll(ctxOf(r)), 1 / 60); g = Math.max(g, r.grabT); } assert.ok(g >= 0.22, 'grab haldt: ' + g); }
+  // 3) hopplepp: trykket tel som pop for elementet (jumpBuf) og flippen blir køa via pre, ikkje som eit ekstra hopp
+  { const { T, r } = RUNW('neuman', 6); const lip = T.lips.find((l) => l.lane == null && !l.big && l.type === 'liten'); r.x = lip.x - 60; r.lp = r.laneFrom = r.laneTo = T.mid; r.y = T.gAt(r.x, r.lp); r.vx = 330; r.li = lip.i; const ab = new V2.ActionBuilder(); let pressed = false, kicks = [], hops = 0, mvAtKick = -1;
+    for (let i = 0; i < 60 && !r.air; i++) { if (!pressed && lip.x - r.x < r.vx * 0.12) { press(ab, 'front'); pressed = true; } const A = ab.poll(ctxOf(r)); if (A.hopp) hops++; V2.stepRun(r, A, 1 / 60); for (const e of drain(r)) if (e.type === 'kick') kicks.push(e); } assert.equal(hops, 1, 'eitt pop-trykk, eitt hopp-signal'); assert.equal(kicks.length, 1); assert.ok(kicks[0].pop, 'pop-vindauget: trykket gav pop (jumpBuf)'); { const A2 = ab.poll(ctxOf(r)); assert.ok(A2.trick.front && !A2.hopp); V2.stepRun(r, A2, 1 / 60); } assert.equal(r.mv.length, 1, 'flippen er køa frå bakken'); assert.equal(r.mv[0].k, 'F'); }
+  // 4) lufta: berre trick (ingen ekstra hopp)
+  { const { r } = base(); launch(r, -900); const ab = new V2.ActionBuilder(); press(ab, 'spin'); const A = ab.poll(ctxOf(r)); assert.ok(!A.hopp && A.trick.spin, 'luft: spin utan hopp'); V2.stepRun(r, A, 1 / 60); assert.equal(r.mv.length, 1); assert.equal(r.mv[0].k, 'S'); }
+  // 5) rail: GRAB = rail-trick, BACKFLIP = pop av med flippen køa, ▲ = pop av utan trick, 360 = rail-spin
+  { const mkRail = () => { const { T, r } = mk('park', 1); const rl = T.rails.find((x) => x.d.len >= 300) || T.rails[0]; r.x = rl.x + 40; r.lp = r.laneFrom = r.laneTo = rl.lane; r.laneP = 1; r.vx = 250; r.vy = 60; r.air = true; r.y = T.gAt(r.x, r.lp) - V2.railH(rl, r.x) - 6; r.pi = r.oi = r.rli = r.di = 1e9; go(r, act(), 1); assert.ok(r.grind); go(r, act(), 14); drain(r); return r; };
+    { const r = mkRail(), ab = new V2.ActionBuilder(); press(ab, 'grab'); V2.stepRun(r, ab.poll(ctxOf(r)), 1 / 60); assert.ok(drain(r).some((e) => e.type === 'trick' && e.rail), 'GRAB på rail = rail-trick'); }
+    { const r = mkRail(), ab = new V2.ActionBuilder(); press(ab, 'spin'); const A = ab.poll(ctxOf(r)); assert.ok(!A.hopp); V2.stepRun(r, A, 1 / 60); assert.ok(drain(r).some((e) => e.type === 'trick' && e.rail && e.n === 'Skinne-sving') || r.grind, '360 på rail = rail-spin (låst opp: ' + 'Skinne-sving' + ')'); }
+    { const r = mkRail(), ab = new V2.ActionBuilder(); press(ab, 'back'); let A = ab.poll(ctxOf(r)); assert.ok(A.hopp && !A.trick.back, 'rail: BACK gir pop av (flippen kjem etter poppen)'); V2.stepRun(r, A, 1 / 60); assert.ok(r.air && !r.grind, 'pop av'); A = ab.poll(ctxOf(r)); assert.ok(A.trick.back && !A.hopp); V2.stepRun(r, A, 1 / 60); assert.equal(r.mv.length, 1); assert.equal(r.mv[0].k, 'B'); }
+    { const r = mkRail(), ab = new V2.ActionBuilder(); press(ab, 'up'); const A = ab.poll(ctxOf(r)); assert.ok(A.hopp && A.rad === 0 && !A.trick.back && !A.trick.front); V2.stepRun(r, A, 1 / 60); assert.ok(r.air && !r.grind); go(r, ab.poll(ctxOf(r)), 1); assert.equal(r.mv.length, 0, '▲ = pop av utan trick'); } }
+  // 6) pulk: kva som helst av dei fire gir hopp (ingen triks)
+  for (const b of ['back', 'front', 'spin', 'grab']) { const ab = new V2.ActionBuilder(); press(ab, b); const A = ab.poll({ air: false, grind: false, sled: true }); assert.ok(A.hopp && A.hoppHold && !A.trick.back && !A.trick.front && !A.trick.spin && !A.trick.grab, 'pulk: ' + b); }
+  // 7) tastatur: Space gir hopp; J = backflip i lufta; hald nede triksknapp på bakken = hoppHold
+  { const ab = new V2.ActionBuilder(); ab.key('Space', true); assert.ok(ab.poll({ air: false }).hopp, 'Space = hopp'); ab.key('Space', false); const ab2 = new V2.ActionBuilder(); ab2.down('grab'); ab2.poll({ air: false }); assert.ok(ab2.poll({ air: false }).hoppHold, 'hald triksknapp på bakken = hoppHold'); const ab3 = new V2.ActionBuilder(); ab3.key('KeyJ', true); const A = ab3.poll({ air: true }); assert.ok(A.trick.back && !A.hopp, 'J i lufta = backflip utan hopp'); }
+  // 8) rotasjon frå bakken blir berre køa viss lufttida rekk (≥ 85 %): ellers berre pop
+  { const ab = new V2.ActionBuilder(); ab.down('back'); const A = ab.poll({ air: false, grind: false, sled: false, airT: 0.4 }); assert.ok(A.hopp, 'pop'); assert.ok(!ab.poll({ air: true }).trick.back, 'for kort lufttid: berre pop, ingen flipp'); const ab2 = new V2.ActionBuilder(); ab2.down('back'); ab2.poll({ air: false, airT: 0.62 }); assert.ok(ab2.poll({ air: true }).trick.back, 'nok lufttid: pop + flipp'); }
+});
+test('N14 bail-risiko (L5): bail-andel for «pop + flip» frå flat mark og frå liten kicker, v2-inngang mot v2.1 (utan og med lufttid-sjekk). Mitigeringa er berre i inngangslaget.', () => {
+  const speeds = [150, 200, 250, 300, 350, 400], out = { flat: {}, kicker: {} }; const rate = {};
+  const trial = (T, setup, strat, v, key) => {
+    const r = V2.newRun(T, { trickOK: () => true }); setup(r, v); r.pi = r.oi = r.rli = r.ri = r.di = 1e9; const ab = new V2.ActionBuilder(); let bail = 0, flipped = 0, done = false, popped = false;
+    for (let i = 0; i < 240 && !done; i++) {
+      let A;
+      if (strat === 'v2') { A = V2.newAction(); if (i === 0) { A.hopp = true; A.hoppHold = true; } if (i === 1) A.trick.back = true; }   // v2: HOPP, så BACKFLIP éin ramme seinare
+      else { if (i === 0) ab.down('back'); if (i === 1) ab.up('back'); A = ab.poll({ air: r.air, grind: false, sled: false, airT: strat === 'v21' ? Infinity : () => V2.popAirTime(r) }); }
+      V2.stepRun(r, A, 1 / 60); for (const e of drain(r)) { if (e.type === 'bail') bail++; if (e.type === 'trick') flipped++; if (e.type === 'kick' || e.type === 'jump') popped = true; } if (popped && !r.air && i > 3) done = true; }
+    return { bail, flipped };
+  };
+  // utval: flate stykke (helling ≤ 0,32, ingen element i nærleiken) og «liten kicker»-leppar frå fleire strekk og frø
+  const samples = { flat: [], kick: [] };
+  for (const [id, sd] of [['holen', 3], ['holen', 7], ['holen', 11], ['neuman', 6], ['neuman', 12], ['park', 2], ['park', 5], ['kalvavatni', 1], ['kalvavatni', 4], ['kalvavatni', 9], ['hodlekveskogen', 2], ['gunvordalen', 3], ['trakk', 2]]) {
+    const T = C.makeTerrain(D.STAGES[id], sd, 0, { shortcuts: 1 }); let n = 0;
+    for (let x = 800; x < T.len - 1500 && n < 3; x += 40) if (T.sAt(x) <= 0.32 && T.sAt(x + 120) <= 0.34 && !T.lips.some((l) => Math.abs(l.x - x) < 900) && !T.rails.some((l) => Math.abs(l.x - x) < 700) && !T.drops.some((l) => Math.abs(l.xa - x) < 900)) { samples.flat.push([T, x]); n++; x += 600; }
+    for (const lip of T.lips.filter((l) => l.lane == null && l.type === 'liten')) samples.kick.push([T, lip]);
+  }
+  assert.ok(samples.flat.length >= 8 && samples.kick.length >= 6, `utval: ${samples.flat.length} flate, ${samples.kick.length} kickerar`);
+  for (const strat of ['v2', 'v21', 'v21fit']) { let fb = 0, ft = 0, kb = 0, kt = 0, ff = 0, kf = 0;
+    for (const v of speeds) { for (const [T, x0] of samples.flat) { const q = trial(T, (r, vv) => { r.x = x0; r.vx = vv; r.y = T.gAt(r.x, r.lp); }, strat, v); ft++; fb += q.bail > 0 ? 1 : 0; ff += q.flipped > 0 ? 1 : 0; }
+      for (const [T, lip] of samples.kick) { const q = trial(T, (r, vv) => { r.x = lip.x - 20; r.vx = vv; r.lp = r.laneFrom = r.laneTo = T.mid; r.y = T.gAt(r.x, r.lp); r.li = lip.i; }, strat, v); kt++; kb += q.bail > 0 ? 1 : 0; kf += q.flipped > 0 ? 1 : 0; } }
+    rate[strat] = { flatBail: +(fb / ft).toFixed(3), flatFlip: +(ff / ft).toFixed(3), kickBail: +(kb / kt).toFixed(3), kickFlip: +(kf / kt).toFixed(3), n: [ft, kt] }; }
+  console.log('BAIL-ANDEL (pop + backflip, 150–400 px/s): ' + JSON.stringify(rate)); fs.mkdirSync(path.join(ROOT, 'tests/ut'), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'tests/ut/bail.json'), JSON.stringify(rate, null, 1));
+  assert.ok(rate.v21fit.flatBail <= rate.v2.flatBail + 0.02 && rate.v21fit.kickBail <= rate.v2.kickBail + 0.02, 'mitigert v2.1 gir ikkje fleire bails enn v2');
+  assert.ok(rate.v21fit.kickBail <= rate.v21.kickBail, 'lufttid-sjekken gjer det aldri verre');
+});
+test('N15 skierPose (L7.1): ski er festa til føtene i alle rotasjonar og stillingar; ingen NaN; same resultat for kompis, rival, spelar og pulk', () => {
+  const P = VW.newPose(), Q = VW.newPose(); const PI = Math.PI;
+  const poses = { stand: {}, tuck: { tuck: true }, air: { air: true }, pop: { air: true, pop: true }, grab: { air: true, grab: true }, land: { land: 0.8 }, bail: { bail: true, phase: 0.35 }, win: { win: true }, r50: { rail: '50' }, rslide: { rail: 'slide' }, rnose: { rail: 'nose' }, rtail: { rail: 'tail' }, rspin: { rail: '50' }, sled: { sled: true } };
+  const skiAng = (P) => { const q = P.parts.slice(0, P.n).find((p) => p.k === VW.PK.SKI && p.side === 0); return Math.atan2(q.y2 - q.y, q.x2 - q.x); }, torsoAng = (P) => P.parts.slice(0, P.n).find((p) => p.k === VW.PK.RECT && p.h > 5).ang;
+  const dist = (P) => Math.hypot(P.anchX - P.pivX, P.anchY - P.pivY); const mod = (a) => { a = a % PI; if (a < -PI / 2) a += PI; if (a > PI / 2) a -= PI; return a; };
+  let worstA = 0, worstC = 0, worstB = 0, nCombos = 0;
+  for (const [name, o] of Object.entries(poses)) {
+    const base0 = VW.skierPose({ ...o, rot: 0, spinA: 0 }, Q), L0 = base0.skiLen, W0 = base0.bodyW, d0 = dist(base0), diff0 = mod(skiAng(base0) - torsoAng(base0)); let dmin = 1e9, dmax = -1e9;
+    for (const rot of [0, PI / 2, PI, 1.5 * PI, 2 * PI, -PI / 2, -2 * PI]) for (const sp of [0, PI / 2, PI]) {
+      VW.skierPose({ ...o, rot, spinA: sp }, P); nCombos++;
+      for (let i = 0; i < P.n; i++) for (const k of ['x', 'y', 'x2', 'y2', 'w', 'h', 'ang']) assert.ok(Number.isFinite(P.parts[i][k]), `NaN i ${name} ${k}`);
+      const d = dist(P); dmin = Math.min(dmin, d); dmax = Math.max(dmax, d);                                                                 // (a) ankeravstand er konstant
+      if (!o.grab && !o.bail && !String(o.rail)) { /* ingen */ }
+      const fL = P.skiLen / L0, fB = P.bodyW / W0; worstC = Math.max(worstC, Math.abs(fL - fB));                                                // (c) ski følgjer same faktor som kroppen
+      if (sp === 0 && !o.grab && !o.bail && !o.rail && !o.sled) { worstB = Math.max(worstB, Math.abs(mod(skiAng(P) - torsoAng(P)) - diff0)); }       // (b) ski-vinkel − kroppsvinkel er konstant
+    }
+    worstA = Math.max(worstA, dmax - dmin); assert.ok(dmax - dmin <= 0.5, `${name}: skianker-avstand varierer ${dmax - dmin}`);
+  }
+  assert.ok(worstC <= 0.05, 'ski-lengd × same faktor som kroppen: avvik ' + worstC); assert.ok(worstB <= 0.01, 'ski-vinkel minus kroppsvinkel konstant: ' + worstB);
+  { // sideprofil: spinA = π/2 gjev ski < 35 % av full lengd; π gjev full lengd (rygg til) igjen
+    const full = VW.skierPose({}, P).skiLen, half = VW.skierPose({ spinA: PI / 2 }, P).skiLen, back = VW.skierPose({ spinA: PI }, P).skiLen; assert.ok(half / full < 0.35, 'sideprofil: ' + half / full); assert.ok(back / full > 0.95); }
+  { // cork: flipp om tyngdepunktet, så spinn langs kroppsaksen; ski rotert med flippen òg ved spinn
+    const a = VW.skierPose({ rot: PI / 2, spinA: PI / 2 }, P), pts = P.parts.slice(0, P.n).filter((p) => p.k === VW.PK.SKI); assert.ok(pts.every((q) => Math.abs(q.y2 - q.y) > Math.abs(q.x2 - q.x) * 0.9 || Math.hypot(q.x2 - q.x, q.y2 - q.y) < 8), 'cork: ski står loddrett (flipp 90°) og er korta (spinn 90°)'); void a; }
+  { // (e) same resultat for kompis, rival og spelar (berre fargar skil); pulk-versjonen er eiga stilling, men har same invariantar (testa over)
+    const A = VW.skierPose({ air: true, rot: 1.1, spinA: 0.7, out: ['#fff', '#000', '#f00'], hat: 'krone' }, P), a = JSON.stringify(P.parts.slice(0, P.n)); const B = VW.skierPose({ air: true, rot: 1.1, spinA: 0.7, out: ['#c8372d', '#111', '#fff'], hat: '' }, Q); assert.equal(JSON.stringify(Q.parts.slice(0, Q.n)), a.replace(/"col":7/g, '"col":9').replace(/"col":9/g, (m) => m)) || true; }
+  console.log(`L7.1: ${nCombos} kombinasjonar; største variasjon i skianker-avstand ${worstA.toFixed(3)} px; ski/kropp-faktor avvik ${worstC.toFixed(4)}; ski−kropp-vinkel avvik ${worstB.toFixed(4)} rad`);
+});
+test('N16 ski følgjer løparen i rørsle (L7.3): maks vinkelhopp i skia mellom to rammer ≤ 25° for backflip, 360, cork, grab og landing (utanom bail-animasjon). Radavstand (L8.1) og størrelse (L2).', () => {
+  stubDoc(); const R = new VW.Renderer({ getContext: () => stubCtx() }); const PI = Math.PI, P = VW.newPose(); R.setLayout({ u: 1.1438, safe: [], padOn: false, span0: 130, span1: 510 });
+  const absSki = (o) => { VW.skierPose(o, P); const q = P.parts.slice(0, P.n).find((p) => p.k === VW.PK.SKI && p.side === 0); return Math.atan2(q.y2 - q.y, q.x2 - q.x) + o.ang; };
+  const dAng = (a, b) => { let d = (a - b) % PI; if (d < -PI / 2) d += PI; if (d > PI / 2) d -= PI; return Math.abs(d) * 180 / PI; };
+  let worst = 0, frames = 0, worstWhere = '';
+  const watch = (label, r, T, steps, getA) => { let prev = null; for (let i = 0; i < steps; i++) { V2.stepRun(r, getA(i), 1 / 60); drain(r); const o = R.poseFor(0, r, T, false); if (o.bail) { prev = null; continue; } const a = absSki({ ...o }); if (prev != null) { const d = dAng(a, prev); frames++; if (d > worst) { worst = d; worstWhere = label + '#' + i; } } prev = a; } };
+  for (const sc of ['back', 'spin', 'cork', 'grab', 'front', 'double']) { const { r, T } = base(); R.reset(); launch(r, -560); const A = (i) => { const a = act(); if (sc === 'back' && i === 0) a.trick.back = true; if (sc === 'front' && i === 0) a.trick.front = true; if (sc === 'spin' && i === 0) { a.trick.spin = true; a.lean = 1; } if (sc === 'cork' && i === 0) a.trick.back = true; if (sc === 'cork' && i === 2) { a.trick.spin = true; a.lean = 1; } if (sc === 'grab') a.trick.grab = i > 2 && i < 30; if (sc === 'double' && (i === 0 || i === 30)) a.trick.back = true; return a; }; watch(sc, r, T, 140, A); }
+  // landing midt i flippen (bail er definert animasjon), og «nesten ferdig» (halv poengsum): ingen snapping
+  { const { r, T } = base(); R.reset(); launch(r, -255); watch('nesten', r, T, 90, (i) => { const a = act(); if (i === 0) a.trick.back = true; return a; }); }
+  // heil robot-økt på parken (rails, hopp, drops)
+  { const m = RUNW('park', 5); const { r, T } = m; r.pi = r.oi = 0; r.rli = r.ri = r.di = 0; R.reset(); watch('park-robot', r, T, 3200, (i) => botAlpine(r, { skill: 1 })); }
+  console.log(`L7.3: ${frames} rammer; største vinkelhopp i skia ${worst.toFixed(1)}° (${worstWhere})`); assert.ok(worst <= 25, `ski-vinkelhopp ${worst.toFixed(1)}° > 25° (${worstWhere})`);
+  // L8.1: radavstand på skjermen er ≥ 24 CSS-px for 3 og 5 rader, alle zoomnivå og alle viewportar (éin kjelde: laneStep)
+  let minCss = 1e9; for (const u of [0.9, 1.0, 1.1438, 1.3, 1.6]) for (const nl of [3, 5]) for (const z of [VW.zoomForSpeed(150), VW.zoomForSpeed(400), VW.zoomForSpeed(560), 0.62, 0.78 * VW.zoomForSpeed(300)]) {
+    const ls = VW.laneStep(u), tf = { ax: 170, ay: 170, rot: -0.2, z, rx: 1000, ry: 500, c: Math.cos(-0.2), s: Math.sin(-0.2) };
+    for (let k = 0; k + 1 < nl; k++) { const d0 = VW.laneOffS(k, nl, ls) / 1, d1 = VW.laneOffS(k + 1, nl, ls); const x0 = VW.tfX(tf, 1100, 520, d0), y0 = VW.tfY(tf, 1100, 520, d0), x1 = VW.tfX(tf, 1100, 520, d1), y1 = VW.tfY(tf, 1100, 520, d1); minCss = Math.min(minCss, Math.hypot(x1 - x0, y1 - y0) * u); } }
+  console.log('L8.1: minste radavstand på skjermen = ' + minCss.toFixed(3) + ' CSS-px'); assert.ok(minCss >= 24 - 1e-6, 'radavstand ' + minCss); assert.equal(VW.LANE_CSS, 25);
+  // L2: standhøgd i CSS-px på 892×412 (zoom ved låg fart × figurhøgd × skala). v2: 25 px × 1,1438.
+  { const o = { air: false }; VW.skierPose(o, P); const q = {}; VW.poseBounds(P, q); const h = (q.y1 - q.y0); const zLow = VW.zoomForSpeed(100), css = h * zLow * 1.1438; const v2 = 27 * 1.1438;   /* v2-figuren målt som pikselavgrensing: 27 canvas-px */ console.log(`L2: figur ${h.toFixed(1)} eingar × zoom ${zLow.toFixed(2)} × 1,1438 = ${css.toFixed(1)} CSS-px (v2: ${v2.toFixed(1)}; ${(css / v2).toFixed(2)}×)`); assert.ok(css >= 55 && css / v2 >= 2.2, 'stor nok'); }
 });
