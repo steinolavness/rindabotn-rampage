@@ -1,4 +1,4 @@
-// Rindabotn Rampage v2 – engine.js: spelmotor utan DOM (kjerne, modus, robot, gjeng, økt). Ingen Date, Math.random eller document.
+// Rindabotn Rampage v2.1 – engine.js: spelmotor utan DOM (kjerne, modus, robot, gjeng, økt). Ingen Date, Math.random eller document.
 import { STAGES, ROUTE, BRANCH, CONST, RIVALS, PAL, TRICKS, RAILTRICKS, MOVES, JUMPS, RAILS, BOOSTS, MAX_ACTIVE_BOOSTS, DIFFS, MATES, GANG_TH, CREW, PAIRS, JUDGE, GEAR, QUESTS, defaultProgress, trickUnlocked, perksFor, shortcutsFor } from './data.js';
 
 // ======================= KJERNE (terreng og fysikk – rein og deterministisk) =======================
@@ -37,29 +37,71 @@ export function unpackAct(m, a = newAction()) {
 }
 export const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', KeyJ: 'back', KeyK: 'front', KeyL: 'spin', KeyI: 'grab', KeyR: 'rampage', KeyB: 'boost', ShiftLeft: 'tuck', ShiftRight: 'tuck' };
 // Byggjer handlingar frå knappar (down/up), tastatur (key) og klassisk touch (cDown/cUp/cSwipe). Ingen DOM – kan testast i Node.
-export class ActionBuilder {
-  constructor() { this.held = new Set(); this.ed = {}; this.lastLean = 0; this.a = newAction(); this.pulse = 0; this.cl = { L: 0, R: 0 }; }
-  down(b) { if (this.held.has(b)) return; this.held.add(b); this.ed[b] = true; if (b === 'left') this.lastLean = -1; if (b === 'right') this.lastLean = 1; }
-  up(b) { this.held.delete(b); }
-  key(code, isDown) { const b = KEYMAP[code]; if (!b) return false; if (isDown) this.down(b); else this.up(b); return true; }
-  clear() { this.held.clear(); this.ed = {}; this.cl.L = this.cl.R = 0; this.pulse = 0; }
-  // Klassisk (v1): venstre halvdel hald = tuck, sveip opp/ned = rad. Høgre halvdel trykk = hopp, sveip i lufta = triks (venstre hald samstundes = grab).
-  cDown(half) { this.cl[half]++; if (half === 'L') this.down('tuck'); else { this.down('jump'); } }
-  cUp(half) { this.cl[half] = Math.max(0, this.cl[half] - 1); if (this.cl[half] === 0) { if (half === 'L') this.up('tuck'); else this.up('jump'); } }
-  cSwipe(half, dir) {
-    if (half === 'L') { if (dir === 'U') this.ed.up = true; else if (dir === 'D') this.ed.down = true; return; }
-    if (dir === 'U') this.ed.back = true; else if (dir === 'D') this.ed.front = true; else { this.ed.spin = true; this.pulse = dir === 'L' ? -1 : 1; this.lastLean = this.pulse; }
+  // v2.1 – MAPPING FRÅ TRIKSKNAPPANE (back/front/spin/grab). Det finst ingen eigen HOPP-knapp; Space gir framleis hopp.
+  //   bakken : nedtrykk = pop (hopp) + køar trikset. GRAB = pop med grab, utan rotasjon. Rotasjonen blir sendt ved fyrste luft-ramme (maks 14 rammer venting),
+  //            slik at han òg følgjer med når poppen blir utsett til ei hopplepp (jumpBuf 0,13 s). Hald nede = hoppHold (ekstra pop på lepper).
+  //   lufta  : berre trick (back/front/spin = kantar, grab = hald).
+  //   rail   : GRAB = rail-trick (nese/hale frå lean), 360 = rail-spin, BACK/FRONT = pop av med flippen køa, ▲ (up) = pop av utan trick.
+  //   pulk   : ingen triks; kva som helst av dei fire gir hopp (+ hoppHold medan han blir halden).
+  //   rotasjon frå bakken blir berre køa viss lufttida (st.airT, frå popAirTime) rekk ≥ 85 % av rotasjonen – elles berre pop (unngår «gratis» bail).
+  export const TRICK_BTNS = ['back', 'front', 'spin', 'grab'];
+  export const ROT_DUR = { back: 0.62, front: 0.62, spin: 0.55 };
+  export const FIT_FRAC = 0.85;
+  export class ActionBuilder {
+    constructor() { this.held = new Set(); this.ed = {}; this.lastLean = 0; this.a = newAction(); this.pulse = 0; this.cl = { L: 0, R: 0 }; this.pre = null; this.post = null; this.classic = false; }
+    down(b) { if (this.held.has(b)) return; this.held.add(b); this.ed[b] = true; if (b === 'left') this.lastLean = -1; if (b === 'right') this.lastLean = 1; }
+    up(b) { this.held.delete(b); }
+    key(code, isDown) { const b = KEYMAP[code]; if (!b) return false; if (isDown) this.down(b); else this.up(b); return true; }
+    clear() { this.held.clear(); this.ed = {}; this.cl.L = this.cl.R = 0; this.pulse = 0; this.pre = null; this.post = null; }
+    // Klassisk (v1): venstre halvdel hald = tuck, sveip opp/ned = rad. Høgre halvdel trykk = hopp, sveip i lufta = triks (venstre hald samstundes = grab).
+    cDown(half) { this.cl[half]++; if (half === 'L') this.down('tuck'); else { this.down('jump'); } }
+    cUp(half) { this.cl[half] = Math.max(0, this.cl[half] - 1); if (this.cl[half] === 0) { if (half === 'L') this.up('tuck'); else this.up('jump'); } }
+    cSwipe(half, dir) {
+      if (half === 'L') { if (dir === 'U') this.ed.up = true; else if (dir === 'D') this.ed.down = true; return; }
+      if (dir === 'U') this.ed.back = true; else if (dir === 'D') this.ed.front = true; else { this.ed.spin = true; this.pulse = dir === 'L' ? -1 : 1; this.lastLean = this.pulse; }
+    }
+    // st: tilstand frå spelet: {air, grind, sled, airT}. Boolsk verdi (v2) = air. airT = forventa lufttid (s) for ein pop frå bakken (valfri).
+    poll(st = false) {
+      const S = st && typeof st === 'object' ? st : { air: !!st };
+      const h = this.held, e = this.ed, a = this.a, t = a.trick, classic = this.classic === true;
+      const onRail = !!S.grind, inAir = !!S.air && !onRail, sled = !!S.sled, ground = !inAir && !onRail;
+      let hopp = !!e.jump, hold = h.has('jump'), eb = !!e.back, ef = !!e.front, es = !!e.spin;
+      a.rad = e.up ? 1 : e.down ? -1 : 0;
+      if (!classic) {
+        const anyPress = eb || ef || es || !!e.grab, anyHeld = h.has('back') || h.has('front') || h.has('spin') || h.has('grab');
+        if (sled) { if (anyPress) hopp = true; if (anyHeld) hold = true; eb = ef = es = false; this.pre = null; this.post = null; }
+        else if (onRail) {
+          this.pre = null;
+          if (e.up) { hopp = true; a.rad = 0; }                                   // ▲ på rail = pop av utan trick
+          if (eb || ef) { hopp = true; this.post = { back: eb, front: ef, n: 8 }; eb = ef = false; }   // BACK/FRONT på rail = pop av med flippen køa
+        } else if (ground) {
+          if (anyPress) {
+            // pop (hopp) no; rotasjonen blir sendt ved fyrste luft-ramme. (Engine sin «pre»-buffer blir nullstilt av clearTricks før hopplepp-oppstart les han, så han kan ikkje brukast her utan å endre stepRun.)
+            hopp = true;
+            const airT = S.airT == null ? Infinity : (typeof S.airT === 'function' ? S.airT() : S.airT);
+            const q = { back: eb && airT >= ROT_DUR.back * FIT_FRAC, front: ef && airT >= ROT_DUR.front * FIT_FRAC, spin: es && airT >= ROT_DUR.spin * FIT_FRAC, n: 14 };
+            this.post = (q.back || q.front || q.spin) ? q : null; eb = ef = es = false;
+          }
+          if (anyHeld) hold = true;
+        } else { this.pre = null; }                                                // i lufta: kantar går rett gjennom
+        if (inAir && this.post) { eb = this.post.back; ef = this.post.front; es = !!this.post.spin; this.post = null; }
+        if (this.post && --this.post.n <= 0) this.post = null;
+      }
+      a.tuck = h.has('tuck'); a.hopp = hopp; a.hoppHold = hold;
+      a.lean = this.pulse || ((h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0));
+      t.back = eb; t.front = ef; t.spin = es; t.grab = !sled && (h.has('grab') || (classic && (inAir || onRail) && h.has('tuck')));
+      a.rampage = !!e.rampage; a.boost = !!e.boost; this.ed = {}; this.pulse = 0; return a;
+    }
   }
-  poll(air = false) {
-    const h = this.held, e = this.ed, a = this.a, t = a.trick;
-    a.rad = e.up ? 1 : e.down ? -1 : 0; a.tuck = h.has('tuck'); a.hopp = !!e.jump; a.hoppHold = h.has('jump');
-    a.lean = this.pulse || ((h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0));
-    t.back = !!e.back; t.front = !!e.front; t.spin = !!e.spin; t.grab = h.has('grab') || (this.classic === true && air && h.has('tuck'));
-    a.rampage = !!e.rampage; a.boost = !!e.boost; this.ed = {}; this.pulse = 0; return a;
+  // Forventa lufttid (s) for ein pop frå bakken i noverande tilstand: hopplepp innan pop-vindauget (simJump) eller vanleg hopp. Rein funksjon (endrar ikkje fysikken).
+  export function popAirTime(r) {
+    const T = r.T, lip = T.lips[r.li];
+    if (lip && (lip.lane == null || Math.round(r.lp) === lip.lane) && lip.x - r.x > 0 && lip.x - r.x < r.vx * 0.15 && r.vx >= lip.vmin) return simJump(T, lip, r.vx, { pop: 1 }).t + (lip.x - r.x) * 0;
+    let x = r.x, y = r.y, vx = r.vx, vy = -(K.JUMP + 0.08 * vx) * (1 + (r.perks.pop || 0)), t = 0; const h = 1 / 120;
+    while (t < 4) { vy += K.G * h; vx *= 1 - 0.04 * h; x += vx * h; y += vy * h; t += h; if (y >= T.gAt(x, r.lp) && vy > 0) break; }
+    return t;
   }
-}
-
-// ---------- Rail-høgd (A3): høgd over snøen ved x ----------
+  // ---------- Rail-høgd (A3): høgd over snøen ved x ----------
 export function railH(rl, x) {
   const t = clamp((x - rl.x) / (rl.xe - rl.x), 0, 1), d = rl.d;
   if (d.kink) return t < d.kink - 0.05 ? d.h0 : t > d.kink + 0.05 ? d.h1 : lerp(d.h0, d.h1, (t - d.kink + 0.05) / 0.1);

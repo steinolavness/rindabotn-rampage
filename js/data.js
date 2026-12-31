@@ -1,7 +1,7 @@
-// Rindabotn Rampage v2 – data.js: reine data, framdrift/merke og lagring (localStorage). Ingen DOM-avhengnad utanom valfri localStorage.
+// Rindabotn Rampage v2.1 – data.js: reine data, framdrift/merke og lagring (localStorage). Ingen DOM-avhengnad utanom valfri localStorage.
 // Alt innhald er eige: ingen namn, grafikk, lyd eller kode frå andre spel.
 
-export const NAMN = { spel: 'Rindabotn Rampage', under: 'Sogndal på ski, utan brems', kvikk: 'Kvikklunsj', versjon: 'rindabotn-rampage-v3', spelVersjon: '2.0.0' };
+export const NAMN = { spel: 'Rindabotn Rampage', under: 'Sogndal på ski, utan brems', kvikk: 'Kvikklunsj', versjon: 'rindabotn-rampage-v4', spelVersjon: '2.1.0' };
 export const SAFETY = 'Spel, ikkje turplanlegging. Sjekk varsom.no før ekte fjellturar.';
 
 // ---------- Rørsler og hopptypar (A2, A4) ----------
@@ -33,35 +33,35 @@ export const RAILS = {
 };
 
 // ---------- Strekk ----------
-// type: alpine | sled | climb | lift | bus | bonus. len = lengd i pikslar (verdsskala 640×360). lanes = tal rader (3 eller 5).
+// par = poengtak for karakter (v2.1: kalibrert mot robot skill 1/0,6/0,2, sjå RAPPORT.md S10). type: alpine | sled | climb | lift | bus | bonus. len = lengd i pikslar (verdsskala 640×360). lanes = tal rader (3 eller 5).
 // blk = sjanse for blokkert rad [nær … fjern]. jumps = hopptypar i rekkjefølgje. rails = rail-typar. seq = fast rekkjefølgje av element (park).
 export const STAGES = {
-  holen: { id: 'holen', type: 'alpine', name: 'Holentrekket-bakken', sub: 'Stao no pao! Her startar økta.', len: 14000, pal: 'morgon', par: 104000,
+  holen: { id: 'holen', type: 'alpine', name: 'Holentrekket-bakken', sub: 'Stao no pao! Her startar økta.', len: 14000, pal: 'morgon', par: 94100,
     slope: [[600, 0.22, 0.34], [2200, 0.36, 0.42], [2600, 0.34, 0.5], [2400, 0.42, 0.36], [2000, 0.36, 0.3]],
     gates: ['tre', 'stein', 'tre', 'fonn', 'skiar', 'tre', 'tarn'], kick: 4, jumps: ['liten', 'table', 'roller', 'liten'], rails: ['rett', 'boks'], powder: 0, blk: [0.3, 0.4, 0.5], dens: 1 },
-  neuman: { id: 'neuman', type: 'alpine', name: 'Neumantrekket', sub: 'Hopp, tårn og eit Storhopp.', len: 15000, pal: 'dag', par: 99000,
+  neuman: { id: 'neuman', type: 'alpine', name: 'Neumantrekket', sub: 'Hopp, tårn og eit Storhopp.', len: 15000, pal: 'dag', par: 118300,
     slope: [[600, 0.24, 0.36], [2400, 0.38, 0.46], [3000, 0.4, 0.52], [2800, 0.46, 0.38], [2000, 0.34, 0.3]],
     gates: ['tarn', 'stein', 'tre', 'fonn', 'skiar', 'tarn', 'stein'], kick: 4, big: 1, jumps: ['liten', 'stepup', 'big', 'double'], rails: ['rett', 'kinka'], powder: 0, blk: [0.35, 0.45, 0.55], dens: 1 },
-  park: { id: 'park', type: 'alpine', name: 'Slopestyle-parken', sub: 'Rails, hopp og rytme. Dommarane ser på.', len: 14500, pal: 'park', par: 204000, park: true, kick: 6,
+  park: { id: 'park', type: 'alpine', name: 'Slopestyle-parken', sub: 'Rails, hopp og rytme. Dommarane ser på.', len: 14500, pal: 'park', par: 177500, park: true, kick: 6,
     slope: [[700, 0.26, 0.32], [3000, 0.32, 0.38], [3500, 0.34, 0.4], [3500, 0.36, 0.34], [2500, 0.32, 0.28]],
     seq: ['liten', 'rail:rett', 'roller', 'rail:kinka', 'table', 'rail:boks', 'hip', 'rail:ned', 'stepup', 'rail:gjerde', 'gap', 'big'],
     gates: ['stein', 'fonn', 'snomann'], jumps: [], rails: [], powder: 0, blk: [0.2, 0.25, 0.3], dens: 1, gapMul: 1.3 },
-  kalvavatni: { id: 'kalvavatni', type: 'alpine', name: 'Kalvavatni', sub: 'Frosen flate, kvitt lys og vind.', len: 14500, pal: 'kvitt', par: 60000, wind: true, cameo: true,
+  kalvavatni: { id: 'kalvavatni', type: 'alpine', name: 'Kalvavatni', sub: 'Frosen flate, kvitt lys og vind.', len: 14500, pal: 'kvitt', par: 42600, wind: true, cameo: true,
     slope: [[700, 0.2, 0.3], [2000, 0.3, 0.4], [2400, 0.18, 0.22], [2600, 0.38, 0.5], [2300, 0.4, 0.3]],
     gates: ['stein', 'fonn', 'tre', 'skiar', 'stein', 'fonn'], kick: 3, jumps: ['table', 'gap', 'hip'], rails: ['ned'], powder: 0.15, blk: [0.3, 0.4, 0.5], dens: 1 },
-  bomb: { id: 'bomb', type: 'alpine', name: 'Bomb Hill', sub: 'Rett ned. Hald nerva, hald fart.', len: 16000, pal: 'bomb', par: 21000, bomb: true, bombV: 330, chic: true,
+  bomb: { id: 'bomb', type: 'alpine', name: 'Bomb Hill', sub: 'Rett ned. Hald nerva, hald fart.', len: 16000, pal: 'bomb', par: 17900, bomb: true, bombV: 330, chic: true,
     slope: [[500, 0.4, 0.58], [3500, 0.62, 0.76], [3500, 0.68, 0.8], [3000, 0.64, 0.72], [2000, 0.55, 0.42]],
     gates: ['tre', 'bigstein', 'tarn'], kick: 0, jumps: [], rails: [], powder: 0, blk: [0.3, 0.45, 0.6], dens: 1, gapMul: 0.62 },
-  hodlekveskogen: { id: 'hodlekveskogen', type: 'alpine', name: 'Stilledalen → Hodlekveskogen', sub: 'Tett bjørkeli. Vel linja di med omhug.', len: 13400, pal: 'skog', par: 126000, offpiste: true, lanes: 5,
+  hodlekveskogen: { id: 'hodlekveskogen', type: 'alpine', name: 'Stilledalen → Hodlekveskogen', sub: 'Tett bjørkeli. Vel linja di med omhug.', len: 13400, pal: 'skog', par: 151800, offpiste: true, lanes: 5,
     slope: [[700, 0.26, 0.36], [3000, 0.4, 0.5], [3400, 0.46, 0.56], [3400, 0.5, 0.42], [2900, 0.38, 0.3]],
     gates: ['bjork', 'bjork', 'stein', 'bjork', 'fonn', 'bjork', 'skiar'], kick: 3, jumps: ['liten', 'stepdown', 'hip'], rails: ['bjork', 'bjork', 'bjork'], powder: 0.5, blk: [0.25, 0.4, 0.55, 0.65, 0.75], dens: 2, lane2: 'pudder', shortcut: 1, gapMul: 0.82 },
-  gunvordalen: { id: 'gunvordalen', type: 'alpine', name: 'Gunnerun', sub: 'Stup, bratte sider og trange hol.', len: 20000, pal: 'ettermiddag', par: 160000, offpiste: true, lanes: 5,
+  gunvordalen: { id: 'gunvordalen', type: 'alpine', name: 'Gunnerun', sub: 'Stup, bratte sider og trange hol.', len: 20000, pal: 'ettermiddag', par: 196000, offpiste: true, lanes: 5,
     slope: [[600, 0.3, 0.42], [3000, 0.5, 0.62], [3200, 0.6, 0.5], [3200, 0.5, 0.58], [2600, 0.42, 0.3]],
     gates: ['stup', 'stein', 'fonn', 'stup', 'tre', 'stein', 'bjork'], kick: 3, jumps: ['liten', 'stepdown', 'gap'], rails: ['kinka'], drops: 4, walls: 1, powder: 0.45, blk: [0.2, 0.35, 0.55, 0.7, 0.8], dens: 2, lane2: 'pudder', shortcut: 1, gapMul: 0.71 },
   trakk: { id: 'trakk', type: 'alpine', name: 'Hodlekve-løypa', sub: 'Trakkemaskina kjem bakfrå. Hald tempo!', len: 13500, pal: 'skumring', par: 64000, chase: true,
     slope: [[600, 0.3, 0.42], [2600, 0.42, 0.5], [3000, 0.46, 0.5], [2300, 0.5, 0.4], [1100, 0.34, 0.3]],
     gates: ['tre', 'stein', 'skiar', 'fonn', 'tre', 'stein'], kick: 3, jumps: ['trakk', 'table', 'liten'], rails: ['gjerde'], powder: 0, blk: [0.3, 0.4, 0.5], dens: 1 },
-  pulk: { id: 'pulk', type: 'sled', name: 'Rødekorspulken', sub: 'Pulk, støyt og slalåm. Heilskinna ned!', len: 14000, pal: 'maane', par: 14700,
+  pulk: { id: 'pulk', type: 'sled', name: 'Rødekorspulken', sub: 'Pulk, støyt og slalåm. Heilskinna ned!', len: 14000, pal: 'maane', par: 12500,
     slope: [[500, 0.3, 0.42], [2300, 0.5, 0.62], [2600, 0.6, 0.52], [2000, 0.5, 0.4], [800, 0.34, 0.3]],
     gates: ['tre', 'stein', 'snomann', 'tre', 'garasje', 'snomann'], kick: 4, jumps: ['liten', 'liten', 'liten', 'liten'], rails: [], powder: 0, blk: [0.3, 0.4, 0.5], dens: 1, slalom: true },
   // Motbakke: N taktslag; tidsfaktor viser timelapse-lyd/-lys
@@ -529,17 +529,23 @@ const ls = (() => {
   }
 })();
 const allKeys = () => { const a = []; try { for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k) a.push(k); } } catch { /* ingen */ } return a; };
-export const DEFAULT_SETTINGS = { music: true, sfx: true, haptics: true, reduceFx: false, oneButton: false, crt: true, ghost: true, ctl: 'buttons', left: false, bsize: 'M', bop: 0.85, guide: true, chat: 'full', diff: 'lokal', slowmo: true, vMus: 0.7, vSfx: 0.8, vChat: 0.8, cb: false, tsize: 'M' };
-export const SETTING_ENUMS = { ctl: ['buttons', 'classic'], bsize: ['S', 'M', 'L'], chat: ['full', 'lite', 'off'], diff: ['turist', 'lokal', 'bumsar'], tsize: ['S', 'M', 'L'] };
-export function cleanSettings(s) {
-  const o = { ...DEFAULT_SETTINGS };
-  if (s && typeof s === 'object') for (const k of Object.keys(DEFAULT_SETTINGS)) {
-    const d = DEFAULT_SETTINGS[k], v = s[k];
-    if (typeof d === 'boolean') { if (typeof v === 'boolean') o[k] = v; } else if (typeof d === 'number') { if (Number.isFinite(v)) o[k] = Math.min(1, Math.max(0, v)); } else if (SETTING_ENUMS[k] && SETTING_ENUMS[k].includes(v)) o[k] = v;
+// v2.1: ui = versjon på standardoppsettet. Éin gongs migrering (sjå store.settings): CRT av, knappestorleik M, Prat «lite», prat-volum 0,5.
+  export const UI_VERSION = 2;
+  export const DEFAULT_SETTINGS = { music: true, sfx: true, haptics: true, reduceFx: false, oneButton: false, crt: false, ghost: true, ctl: 'buttons', left: false, bsize: 'M', bop: 0.85, guide: true, chat: 'lite', diff: 'lokal', slowmo: true, vMus: 0.7, vSfx: 0.8, vChat: 0.5, cb: false, tsize: 'M', tuck: 'right', lines: 'lett', ui: UI_VERSION };
+  export const SETTING_ENUMS = { ctl: ['buttons', 'classic'], bsize: ['S', 'M', 'L'], chat: ['full', 'lite', 'off'], diff: ['turist', 'lokal', 'bumsar'], tsize: ['S', 'M', 'L'], tuck: ['right', 'left'], lines: ['av', 'lett', 'tydeleg'] };
+  export function cleanSettings(s) {
+    const o = { ...DEFAULT_SETTINGS };
+    if (s && typeof s === 'object') for (const k of Object.keys(DEFAULT_SETTINGS)) {
+      const d = DEFAULT_SETTINGS[k], v = s[k];
+      if (k === 'ui') { if (Number.isFinite(v) && v >= 0 && v <= 99) o.ui = Math.floor(v); else o.ui = 0; continue; }   // manglar ui = eldre (v2) innstillingar
+      if (typeof d === 'boolean') { if (typeof v === 'boolean') o[k] = v; } else if (typeof d === 'number') { if (Number.isFinite(v)) o[k] = Math.min(1, Math.max(0, v)); } else if (SETTING_ENUMS[k] && SETTING_ENUMS[k].includes(v)) o[k] = v;
+    }
+    else o.ui = UI_VERSION;
+    return o;
   }
-  return o;
-}
-export function cleanProg(p) {
+  // Éin gongs migrering til ui-versjon 2: nye standardverdiar for dei som har eldre innstillingar. Brukaren kan slå CRT på att etterpå.
+  export function migrateSettings(s) { const o = cleanSettings(s); if (o.ui < UI_VERSION) { o.crt = false; o.bsize = 'M'; o.chat = 'lite'; o.vChat = 0.5; o.ui = UI_VERSION; } return o; }
+  export function cleanProg(p) {
   const d = defaultProgress(); if (!p || typeof p !== 'object' || Array.isArray(p)) return d;
   const o = { ...d, ...p };
   for (const k of ['badges', 'secrets', 'flags', 'visited', 'seen', 'medals', 'grades', 'quests', 'book', 'words']) if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {};
@@ -575,7 +581,7 @@ const migInfo = migrateV1();
 const KEY_OK = /^(settings|prog|last|selfie|hs:[\w:.\-]{1,40}|gh:[\w\-]{1,20}|rp:[\w\-]{1,20})$/;
 export const store = {
   migInfo,
-  settings() { return cleanSettings(read('settings', {})); },
+  settings() { const raw = read('settings', null), m = migrateSettings(raw); if (raw && (raw.ui == null || raw.ui < UI_VERSION)) write('settings', m); return raw == null ? { ...DEFAULT_SETTINGS } : m; },
   saveSettings(s) { return write('settings', s); },
   prog() { return cleanProg(read('prog', null)); },
   saveProg(p) { return write('prog', p); },

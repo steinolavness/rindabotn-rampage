@@ -1,7 +1,7 @@
-// Rindabotn Rampage v2 – app.js: inngang (knappar, tastatur, klassisk touch, éin-knapp), spelløkke (fast tidssteg), skjermflyt, PWA og testkrok (?test=1).
-import { STAGES, ROUTE, BRANCH, ALL_NODES, CONST, BADGES, OUTFITS, NAMN, LINES, SECRET_HINTS, TRICKS, MATES, UTTRYKK, BOOSTS, store, ghostAt, applyStageToProgress, awardBadges, dayKey, dailySeed, touchDay, merkeFor, meets, cleanSettings } from './data.js';
-import { Session, mulberry32, hash32, clamp, ActionBuilder, Gang, Talk, Replayer, judgeLines } from './engine.js';
-import { Renderer, dom, screens, text, textW } from './view.js';
+// Rindabotn Rampage v2.1 – app.js: inngang (knappar, tastatur, klassisk touch, éin-knapp), spelløkke (fast tidssteg), skjermflyt, PWA og testkrok (?test=1).
+import { STAGES, ROUTE, BRANCH, ALL_NODES, CONST, BADGES, OUTFITS, NAMN, LINES, SECRET_HINTS, TRICKS, MATES, UTTRYKK, BOOSTS, store, ghostAt, applyStageToProgress, awardBadges, dayKey, dailySeed, touchDay, merkeFor, meets, cleanSettings, DEFAULT_SETTINGS } from './data.js';
+import { Session, mulberry32, hash32, clamp, ActionBuilder, Gang, Talk, Replayer, judgeLines, popAirTime, respawn } from './engine.js';
+import { Renderer, dom, screens, text, textW, drawPose, SKI_CORE_COLOR, skierPose, newPose, posePoints, poseBounds, laneStep, laneOffS, winTime, tfX, tfY, LANE_CSS, zoomForSpeed, FIG } from './view.js';
 import { audio, trackFor } from './audio.js';
 // ======================= INNGANG (touch, tastatur, éin-knapp) =======================
 // Rindabotn Rampage – inngang: touch (venstre/høgre halvdel), tastatur (testing) og éin-knapps-modus.
@@ -61,10 +61,10 @@ export class Input {
     const touchL = [...this.p.values()].some((o) => o.half === 'L'), any = this.p.size > 0 || this.pp.size > 0;
     const type = ctx.type;
     if (type === 'alpine' || type === 'sled') {
-      let A;
-      if (ctx.oneButton) { A = ab.poll(ctx.air); const held = [...this.p.values()].some((o) => performance.now() / 1000 - o.t0 > 0.18); A.tuck = held || k.has('ShiftLeft'); A.hopp = A.hopp || E.press > 0; A.hoppHold = A.hopp; A.rad = 0; }
-      else if (type === 'sled' && this.classic) { A = ab.poll(false); A.rad = E.kU ? 1 : E.kD ? -1 : E.lane || (E.pressL > 0 && !E.kL ? 1 : E.pressR > 0 && !E.kR ? -1 : 0); }
-      else A = ab.poll(ctx.air || ctx.grind);
+      let A; const st = { air: !!ctx.air, grind: !!ctx.grind, sled: type === 'sled', airT: ctx.airT };
+      if (ctx.oneButton) { A = ab.poll({ air: st.air, grind: false, sled: false }); const held = [...this.p.values()].some((o) => performance.now() / 1000 - o.t0 > 0.18); A.tuck = held || k.has('ShiftLeft'); A.hopp = A.hopp || E.press > 0; A.hoppHold = A.hopp; A.rad = 0; }
+      else if (type === 'sled' && this.classic) { A = ab.poll(st); A.rad = E.kU ? 1 : E.kD ? -1 : E.lane || (E.pressL > 0 && !E.kL ? 1 : E.pressR > 0 && !E.kR ? -1 : 0); }
+      else A = ab.poll(st);
       if (this.classic && type === 'alpine' && !ctx.oneButton) { if (E.rampage) A.rampage = true; }
       A.next = E.press > 0 || E.next; A.cont = E.press > 0 || E.cont; A.skip = false; A.choose = null; if (f) Object.assign(A, f); return A;
     }
@@ -85,7 +85,7 @@ const $ = (id) => document.getElementById(id);
 const DT = CONST.DT, cv = $('spel'), stage = $('stage');
 const R = new Renderer(cv), input = new Input(cv, $('pad'));
 let set = store.settings(), prog = store.prog();
-const G = { mode: 'attract', sess: null, page: 0, pageT: 0, demo: null, demoN: 0, paused: false, hot: null, key: 'total', pend: [], lastRes: null, auto: null, manual: false, pendNext: false, pendCont: false, pendChoose: null, pendRamp: false,
+const G = { hintSeen: {}, setTab: 'kontroll', effSize: 'M', rs: 1, layout: null, mode: 'attract', sess: null, page: 0, pageT: 0, demo: null, demoN: 0, paused: false, hot: null, key: 'total', pend: [], lastRes: null, auto: null, manual: false, pendNext: false, pendCont: false, pendChoose: null, pendRamp: false,
   ini: ['S', 'O', 'G'], iniPos: 0, contN: -1, hitstop: 0, steps: 0, konami: 0, kbuf: [], seed0: null, scoreKey: 'total', rounds: 0, endShown: false, cardBlob: null, daily: null, dayKey: null, finished: false, lastTrack: '', ghostArr: {}, installEv: null, atten: 0, simTime: 0, gang: null, talk: null, replay: null, lastResult: null };
 const fmtN = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const today = () => dayKey(new Date());
@@ -95,7 +95,7 @@ function applySettings() {
   audio.setMusic && audio.ctx && audio.setMusic(set.music); audio.setSfx && audio.ctx && audio.setSfx(set.sfx); audio.music = set.music; audio.sfxOn = set.sfx; audio.setVolumes(set.vMus, set.vSfx, set.vChat);
   stage.classList.toggle('crt', !!set.crt); document.body.classList.toggle('reduce', !!set.reduceFx); document.body.classList.toggle('cb', !!set.cb); document.body.dataset.tsize = set.tsize;
   R.set.reduceFx = !!set.reduceFx; R.set.ghost = !!set.ghost; R.set.cb = !!set.cb; R.set.guide = !!set.guide; R.set.tsize = set.tsize; input.oneButton = !!set.oneButton; input.classic = set.ctl === 'classic' && !set.oneButton; R.setOutfit(outfitColors());
-  const pad = $('pad'); pad.classList.toggle('lh', !!set.left); pad.dataset.size = set.bsize; pad.style.setProperty('--bop', String(set.bop)); pad.style.setProperty('--bs', ({ S: 56, M: 64, L: 76 })[set.bsize] + 'px');
+  const pad = $('pad'); pad.classList.toggle('lh', !!set.left); pad.classList.toggle('tl', set.tuck === 'left'); pad.style.setProperty('--bop', String(set.bop)); R.set.lines = set.lines; applySize(); layout(true);
   if (G.talk) G.talk.setMode(set.chat);
   if (!input.classic) input.ab.classic = false; else input.ab.classic = true;
 }
@@ -111,7 +111,7 @@ function newSession(o) {
   return new Session({ ...o, seed, prog, settings: set, ghosts, bot: G.auto, autoAdvance: G.auto != null, maxLevel: G.maxLevel || 0, branchPick: G.branchPick, player: store.last(), diff: set.diff });
 }
 function beginSession(o) {
-  audio.init(); applySettings(); G.sess = newSession(o); G.mode = 'play'; G.pend = []; G.finished = false; G.endShown = false; G.lastRes = null; G.paused = false; G.cameo = false; G.cameoGot = false; G.rankMsg = ''; G.merke = 0; dom.hide(); R.camY = 0;
+  audio.init(); applySettings(); G.sess = newSession(o); G.hintSeen = {}; R.hint = null; G.mode = 'play'; G.pend = []; G.finished = false; G.endShown = false; G.lastRes = null; G.paused = false; G.cameo = false; G.cameoGot = false; G.rankMsg = ''; G.merke = 0; dom.hide(); R.camY = 0;
   G.gang = new Gang(G.sess.seed); G.talk = new Talk(G.sess.seed, set.chat); G.simTime = 0; G.replay = null; R.gangObj = G.gang; $('rbar').hidden = true; updateChrome();
 }
 function startRound() { G.scoreKey = 'total'; G.daily = null; beginSession({ mode: 'round' }); }
@@ -124,6 +124,28 @@ function startHot(n) { const seed = (hash32(Date.now(), 'hot') >>> 0) || 1; G.ho
 function hotGo() { const h = G.hot; G.scoreKey = 'hot'; beginSession({ mode: 'hot', seed: h.seed, route: HOT_ROUTE }); }
 // ---------- Skjermflyt ----------
 function toAttract() { G.mode = 'attract'; G.sess = null; G.page = 0; G.pageT = 0; G.demo = null; G.paused = false; dom.hide(); audio.setRampage(false); audio.setTrack('attract', true); updateChrome(); }
+// ---------- Knappestorleik: standard M. Automatisk reduksjon (L → M → S) når trygge felt ikkje får plass; aldri under 56 px. ----------
+export const SIZES = { S: { bh: 56, bw: 84, cs: 56, tw: 96 }, M: { bh: 60, bw: 90, cs: 60, tw: 100 }, L: { bh: 68, bw: 96, cs: 68, tw: 108 } };
+const GAP = 4;
+// Største storleik (≤ ønska) der knappekolonna og pluss-krysset ikkje tek meir enn 62 % av viewporthøgda. S er golvet (56 px) òg når han tek meir.
+export function effSize(pref, vw, vh, tuckLeft) {
+  const order = ['L', 'M', 'S']; for (let i = Math.max(0, order.indexOf(pref)); i < 3; i++) { const k = order[i], z = SIZES[k]; if (k === 'S') return 'S'; const colH = 4 * z.bh + 3 * GAP, crossH = 3 * z.cs + 2 * GAP + (tuckLeft ? z.bh + GAP : 0); if (colH <= 0.62 * vh && crossH <= 0.62 * vh) return k; } return 'S';
+}
+function applySize() { const k = effSize(set.bsize, innerWidth, innerHeight, set.tuck === 'left'), z = SIZES[k], pad = $('pad'); G.effSize = k; pad.dataset.size = k; pad.style.setProperty('--bh', z.bh + 'px'); pad.style.setProperty('--bw', z.bw + 'px'); pad.style.setProperty('--cs', z.cs + 'px'); pad.style.setProperty('--tw', z.tw + 'px'); }
+// Intern oppløysing: 2× på skjermar med høg pikseltettleik (jamne piksel ved heiltalsskala), elles 1×. Kan overstyrast (testar).
+function applyRS(force) { const rs = force || (devicePixelRatio >= 1.5 ? 2 : 1); if (cv.width !== 640 * rs) { cv.width = 640 * rs; cv.height = 360 * rs; } cv.style.imageRendering = rs > 1 ? 'auto' : 'pixelated'; R.setRS(rs); G.rs = rs; }
+// layout: måler knappane med getBoundingClientRect, reknar om til canvas-koordinatar og gjev trygge felt (R.safe) til rendereren.
+let layoutSig = '';
+function layout(force) {
+  const pad = $('pad'), on = !pad.hidden, sw = stage.clientWidth;
+  const sig = [sw, on, pad.className, G.effSize, $('btnRamp').hidden, $('btnBoost').hidden, innerWidth, innerHeight].join('|'); if (!force && sig === layoutSig) return; layoutSig = sig;
+  const st = stage.getBoundingClientRect(), u = st.width / 640 || 1;
+  const safe = []; if (on) for (const b of pad.querySelectorAll('.pb')) { if (b.hidden) continue; const r = b.getBoundingClientRect(), x0 = (r.left - st.left) / u, y0 = (r.top - st.top) / u, x1 = (r.right - st.left) / u, y1 = (r.bottom - st.top) / u; if (x1 <= 0 || x0 >= 640 || y1 <= 0 || y0 >= 360) continue; safe.push({ x0: Math.max(0, x0), y0: Math.max(0, y0), x1: Math.min(640, x1), y1: Math.min(360, y1), id: b.dataset.btn }); }
+  let a = 130, b = 510; for (const q of safe) if (q.y1 > 286) { if (q.x0 < 320) a = Math.max(a, q.x1 + 8); else b = Math.min(b, q.x0 - 8); } if (b - a < 220) { a = 150; b = Math.max(a + 220, 480); }
+  const mL = st.left, mR = innerWidth - st.right;
+  G.layout = { u, safe, padOn: on, span0: Math.round(a), span1: Math.round(b), mode: safe.length ? 'over' : 'side', size: G.effSize, vw: innerWidth, vh: innerHeight, marginL: mL, marginR: mR, stageW: st.width, stageH: st.height };
+  R.setLayout(G.layout);
+}
 function updateChrome() {
   const play = G.mode === 'play' && G.sess; $('bar').hidden = G.mode !== 'attract' || !$('panel').hidden; const t = play && G.sess.def ? G.sess.def.type : '';
   $('btnPause').hidden = !(play && G.sess.phase === 'play'); $('btnSkip').hidden = !(play && G.sess.phase === 'play' && t === 'bonus');
@@ -132,8 +154,28 @@ function updateChrome() {
   const showRamp = !!run && run.meter >= 100 && run.rampT <= 0; $('btnRamp').hidden = !(showRamp && (showPad ? true : false));
   $('btnRampSide').hidden = !(showRamp && !showPad && !!run);
   $('btnBoost').hidden = !(showPad && run && run.slot);
-  if (showPad) { const act = run.air || !!run.grind; for (const b of pad.querySelectorAll('[data-trk]')) b.classList.toggle('off', !act); pad.querySelector('[data-btn="jump"]').classList.toggle('off', run.air && !run.grind && false); pad.querySelector('[data-btn="tuck"]').classList.toggle('off', !!run.grind || t === 'sled'); const sp = pad.querySelector('[data-btn="spin"] i'); if (sp) sp.textContent = input.ab.lastLean < 0 ? '◄' : '►'; const bb = pad.querySelector('[data-btn="boost"] i'); if (bb && run.slot) bb.textContent = (BOOSTS.find((x) => x.id === run.slot) || {}).n || ''; }
+  if (showPad) {
+    const act = run.air || !!run.grind; for (const b of pad.querySelectorAll('[data-trk]')) b.classList.toggle('air', act);
+    const sp = pad.querySelector('[data-btn="spin"] i'); if (sp) sp.textContent = input.ab.lastLean < 0 ? '◄' : '►'; const bb = pad.querySelector('[data-btn="boost"] i'); if (bb && run.slot) bb.textContent = (BOOSTS.find((x) => x.id === run.slot) || {}).n || '';
+    const ctr = $('ctr'), nl = run.T.nl; if (ctr.childElementCount !== nl) { ctr.innerHTML = ''; for (let i = 0; i < nl; i++) ctr.appendChild(document.createElement('i')); } const act2 = Math.round(run.lp); for (let i = 0; i < nl; i++) ctr.children[i].classList.toggle('on', nl - 1 - i === act2);
+  }
+  layout();
 }
+// ---------- Første-gongs-hint (S5): små, kontekstuelle, forsvinn av seg sjølve. Maks 2 visingar per hint (prog.flags['h:…']), éin gong per økt, aldri medan Rampage/kombo er aktiv. ----------
+export const HINTS = { grab: 'Trykk GRAB for å hoppe', tuck: 'Hald TUCK på bakken for fart', air: 'Trykk ein triksknapp i lufta', rail: 'Hald ◄/► for balanse på rail', lane: 'Radene: ▲▼ byter rad,\nsjå etter ringen under hinder i di rad' };
+function hintTick(s) {
+  const r = s.cur; if (!r || !r.T || s.phase !== 'play' || G.paused || set.ctl !== 'buttons' || set.oneButton) return;
+  const h = R.hint, busy = r.rampT > 0 || r.mult >= 2 || r.stun > 0;
+  if (h) { if (busy || (h.id === 'grab' && (r.air || r.grind)) || (h.id === 'tuck' && r.tuck) || (h.id === 'air' && (r.mv.length || !r.air)) || (h.id === 'rail' && !r.grind) || (h.id === 'lane' && r.laneP < 1)) R.hint = null; return; }
+  if (busy) return; const f = prog.flags, ok = (id) => (f['h:' + id] || 0) < 2 && !G.hintSeen[id]; let id = null;
+  if (ok('grab') && r.t > 1.2 && r.t < 9 && !r.air && !r.grind) id = 'grab';
+  else if (ok('tuck') && r.t > 4 && !r.air && !r.grind && r.vx < 340 && !r.T.sled) id = 'tuck';
+  else if (ok('air') && r.air && !r.grind && r.t - r.airStart > 0.35 && !r.mv.length && r.t > 2) id = 'air';
+  else if (ok('rail') && r.grind && r.grind.t > 0.35) id = 'rail';
+  else if (ok('lane') && R.stats.nrings > 0 && r.t > 2.5 && r.laneP >= 1) id = 'lane';
+  if (id) R.showHint(id, HINTS[id]);
+}
+R.onHint = (id) => { prog.flags['h:' + id] = (prog.flags['h:' + id] || 0) + 1; G.hintSeen[id] = 1; saveProg(); };
 function trackFor2(def) { return trackFor(def.pal, def.type); }
 function badgeNames(ids) { return ids.map((id) => BADGES.find((b) => b.id === id).n); }
 function checkBadges(ctx) { const ids = awardBadges(prog, ctx, today()); if (ids.length) { saveProg(); applySettings(); } return ids; }
@@ -224,8 +266,9 @@ function act(name, el) {
     case 'settings': showSettings(); G.mode = 'panel'; updateChrome(); break;
     case 'close': if (G.mode === 'end' || G.mode === 'roundend' || G.mode === 'hotwin') { if (G.mode === 'roundend') { G.sess.quitRound(); G.mode = 'play'; dom.hide(); return; } toAttract(); } else toAttract(); break;
     case 'startNode': startFree(d.node); break;
-    case 'toggle': set[d.key] = !set[d.key]; store.saveSettings(set); applySettings(); showSettings(); if (audio.ctx) { audio.setMusic(set.music); audio.setSfx(set.sfx); } break;
-    case 'setval': { const k = d.key, v = d.val; if (k === 'ctlmode') { set.oneButton = v === 'one'; set.ctl = v === 'classic' ? 'classic' : 'buttons'; } else set[k] = k === 'bop' ? Number(v) : v; set = cleanSettings(set); store.saveSettings(set); applySettings(); showSettings(); break; }
+    case 'setTab': G.setTab = d.tab; showSettings(); break;
+    case 'toggle': set[d.key] = !set[d.key]; store.saveSettings(set); applySettings(); refreshPanel(); if (audio.ctx) { audio.setMusic(set.music); audio.setSfx(set.sfx); } break;
+    case 'setval': { const k = d.key, v = d.val; if (k === 'ctlmode') { set.oneButton = v === 'one'; set.ctl = v === 'classic' ? 'classic' : 'buttons'; } else set[k] = k === 'bop' ? Number(v) : v; set = cleanSettings(set); store.saveSettings(set); applySettings(); refreshPanel(); break; }
     case 'outfit': prog.outfit = d.id; saveProg(); applySettings(); showSettings(); break; case 'gear': prog.gear = d.id; saveProg(); showSettings(); break;
     case 'clearSelfie': store.clearSelfie(); R.setFace(null); showSettings(); break;
     case 'resetData': store.reset(); prog = store.prog(); set = store.settings(); applySettings(); R.setFace(null); dom.toast('Data nullstilt'); showSettings(); break;
@@ -276,14 +319,15 @@ function showScores(key) {
   const tabs = [['total', 'Totalt'], ['daily:' + today(), 'Dagleg']].concat(['holen', 'neuman', 'kalvavatni', 'hodlekveskogen', 'gunvordalen', 'trakk', 'pulk', 'c_blaa'].map((id) => ['stage:' + id, STAGES[id].name.split(' ')[0]]));
   const lab = (tabs.find((t) => t[0] === key) || tabs[0])[1]; dom.panel(screens.scores(key, tabs, store.scores(key), lab), 'wide');
 }
-function showSettings() { dom.panel(screens.settings(set, prog, !!store.selfie(), !!G.installEv), 'wide'); const f = $('selfieFile'); if (f) f.onchange = (e) => readSelfie(e.target.files && e.target.files[0]); const im = $('importFile'); if (im) im.onchange = (e) => importData(e.target.files && e.target.files[0]); }
+function refreshPanel() { if (G.paused) dom.panel(screens.pause(set)); else showSettings(); }
+function showSettings() { dom.panel(screens.settings(set, prog, !!store.selfie(), !!G.installEv, G.setTab || 'kontroll'), 'wide'); const f = $('selfieFile'); if (f) f.onchange = (e) => readSelfie(e.target.files && e.target.files[0]); const im = $('importFile'); if (im) im.onchange = (e) => importData(e.target.files && e.target.files[0]); }
 function readSelfie(file) {
   if (!file) return; if (!file.type.startsWith('image/')) { dom.toast('Fila er ikkje eit bilete'); return; } if (file.size > 15 * 1024 * 1024) { dom.toast('Biletet er for stort'); return; }
   const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { const s = Math.min(img.width, img.height), k = document.createElement('canvas'); k.width = k.height = 96; const x = k.getContext('2d'); x.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 96, 96); URL.revokeObjectURL(url); store.saveSelfie(k.toDataURL('image/png')); loadSelfie(); dom.toast('Selfie lagra – berre på denne eininga'); showSettings(); };
   img.onerror = () => { URL.revokeObjectURL(url); dom.toast('Klarte ikkje lese biletet'); }; img.src = url;
 }
-function pause() { if (G.mode !== 'play' || !G.sess || G.paused) return; if (G.sess.phase !== 'play' && G.sess.phase !== 'banner') return; G.paused = true; dom.panel(screens.pause()); audio.paused = true; }
-function resume() { G.paused = false; dom.hide(); audio.paused = false; if (audio.ctx) audio.ctx.resume(); }
+function pause() { if (G.mode !== 'play' || !G.sess || G.paused) return; if (G.sess.phase !== 'play' && G.sess.phase !== 'banner') return; G.paused = true; dom.panel(screens.pause(set)); audio.paused = true; updateChrome(); }
+function resume() { G.paused = false; dom.hide(); audio.paused = false; if (audio.ctx) audio.ctx.resume(); updateChrome(); }
 // ---------- Poengkort (canvas → PNG) ----------
 export function makeCard(fin, name, date, extra = {}) {
   const k = document.createElement('canvas'); k.width = 1280; k.height = 720; const c = k.getContext('2d'); c.imageSmoothingEnabled = false; c.scale(2, 2);
@@ -320,7 +364,7 @@ function stepOnce() {
   else if (G.mode === 'replay') replayStep();
   else if ((G.mode === 'play' || (G.mode === 'roundend' && G.auto != null)) && G.sess && !G.paused) {
     const s = G.sess; const type = inputType(s); let inp = {};
-    if (G.auto == null) { inp = input.poll({ type, air: !!(s.cur && s.cur.air), grind: !!(s.cur && s.cur.grind), oneButton: set.oneButton }); if (type === 'ui') inp = { next: inp.next }; }
+    if (G.auto == null) { inp = input.poll({ type, air: !!(s.cur && s.cur.air), grind: !!(s.cur && s.cur.grind), oneButton: set.oneButton, airT: s.cur && s.cur.T ? () => popAirTime(s.cur) : null }); if (type === 'ui') inp = { next: inp.next }; }
     if (G.pendNext) { inp.next = true; G.pendNext = false; } if (G.pendCont) { inp.cont = true; G.pendCont = false; } if (G.pendChoose != null) { inp.choose = G.pendChoose; G.pendChoose = null; } if (G.pendRamp) { inp.rampage = true; G.pendRamp = false; }
     s.update(DT, inp); G.simTime += DT;
     const evs = s.events.length ? s.events.splice(0) : null;
@@ -330,7 +374,7 @@ function stepOnce() {
     // spøkelse, lydtilstand og HUD-knappar
     if (s.cur && s.cur.T && G.ghostArr[s.def.id] && set.ghost) { const gp = ghostAt(G.ghostArr[s.def.id], s.cur.t); s.ghostPose = gp && !gp.done ? gp : null; } else s.ghostPose = null;
     if (s.phase === 'play' && s.cur && s.cur.T && (G.steps % 4) === 0) { const r = s.cur; audio.live(r.vx / 430, r.pow ? 'powder' : s.def.pal === 'kvitt' ? 'ice' : 'hard', !!r.grind, r.air); if ((G.steps % 20) === 0) audio.setIntensity({ speed: r.vx / 430, combo: r.mult, mates: r.mates, ramp: r.rampT > 0, gangRamp: r.gangRamp }); }
-    if (s.phase === 'play' && (G.steps & 3) === 0) updateChrome();
+    if (s.phase === 'play' && (G.steps & 3) === 0) updateChrome(); if (s.phase === 'play' && (G.steps & 7) === 0) hintTick(s);
   } else input.poll({ type: 'ui' });
   audio.tick(DT);
 }
@@ -352,7 +396,7 @@ function render(dt) {
   else R.draw({ sess: null, title: true, page: 3 }, dt);
 }
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; frame(dt); }
-function fit() { const w = stage.clientWidth; document.documentElement.style.setProperty('--u', (w / 640).toFixed(3)); if (innerHeight > innerWidth) pause(); }
+function fit() { const w = stage.clientWidth; document.documentElement.style.setProperty('--u', (w / 640).toFixed(3)); applyRS(); applySize(); layout(true); if (innerHeight > innerWidth) pause(); }
 // ---------- Konami og cameo ----------
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA'];
 function unlockKonami() { if (prog.secrets.konami) { dom.toast('Du har alt koden'); return; } prog.secrets.konami = true; prog.outfit = 'gull'; checkBadges({ ev: 'secret' }); saveProg(); applySettings(); audio.init(); audio.play('secret'); dom.toast('GAMAL KODE, NY DRAKT! GULLSKIBUMS OPNA'); R.shout && R.shout('GAMAL KODE!', '#ffd45a', 3, 1.6); }
@@ -388,6 +432,7 @@ $('btnReload').addEventListener('click', () => location.reload());
 applySettings(); loadSelfie(); fit(); toAttract(); updateChrome();
 if (TEST) {
   window.__rr = {
+    respawn, view: { drawPose, SKI_CORE_COLOR, skierPose, newPose, posePoints, poseBounds, laneStep, laneOffS, winTime, tfX, tfY, LANE_CSS, zoomForSpeed, FIG }, layout: () => G.layout, relayout: () => layout(true), setRS: applyRS, effSize, SIZES, hintTick, HINTS, popAirTime,
     G, R, store, prog: () => prog, set: () => set, audio, input, STAGES, Session,
     sess: () => G.sess, state: () => ({ mode: G.mode, page: G.page, phase: G.sess && G.sess.phase, node: G.sess && G.sess.node, level: G.sess && G.sess.level, score: G.sess && G.sess.liveScore, steps: G.steps, paused: G.paused }),
     seed(n) { G.seed0 = n; }, step(n = 1) { for (let i = 0; i < n; i++) stepOnce(); }, render(dt = 1 / 60) { render(dt); },
