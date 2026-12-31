@@ -4,7 +4,7 @@
 
 Du er ein skibums på ei galskapsøkt i Sogndal Skisenter Hodlekve og fjella rundt. Du køyrer bakkane, grindar rails, tek Big Jump, kastar deg ned Bomb Hill og samlar ein gjeng som heng seg på. Alt er pikselkunst, chiptune og arkade-kjensle, spelt på mobilen i landskap.
 
-▶️ **Spel no:** `https://BRUKAR.github.io/REPO/` _(bytt ut med di eiga adresse etter publisering)_. Det fungerer utan nett, utan konto og utan reklame. Legg det til på startskjermen i Chrome for å få det som ei eiga app.
+▶️ **Spel no:** `[https://steinolavness.github.io/rindabotn-rampage](https://steinolavness.github.io/rindabotn-rampage/)` _(bytt ut med di eiga adresse etter publisering)_. Det fungerer utan nett, utan konto og utan reklame. Legg det til på startskjermen i Chrome for å få det som ei eiga app.
 
 **Spel, ikkje turplanlegging. Sjekk varsom.no før ekte fjellturar.**
 
