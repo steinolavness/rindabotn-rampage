@@ -3,7 +3,7 @@
 
 Du er ein skibums på ei galskapsøkt i Sogndal Skisenter Hodlekve og fjella rundt. Du køyrer bakkane, tek heisen, går opp til Kambafjellet og Blåfjellet, brenn ned gjennom skogen og endar på ei vill pulkferd. Alt er pikselkunst, chiptune og arkade-kjensle, men spelt på mobilen i landskap.
 
-▶️ **Spel no:** [https://BRUKAR.github.io/REPO/](https://steinolavness.github.io/rindabotn-rampage/) *(bytt ut med di eiga adresse etter publisering)*
+▶️ **Spel no:** [https://steinolavness.github.io/rindabotn-rampage/](https://steinolavness.github.io/rindabotn-rampage/) *(bytt ut med di eiga adresse etter publisering)*
 Det fungerer utan nett, utan konto og utan reklame. Legg det til på startskjermen i Chrome for å få det som ei eiga app.
 
 > **Spel, ikkje turplanlegging. Sjekk varsom.no før ekte fjellturar.**
