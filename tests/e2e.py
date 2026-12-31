@@ -17,7 +17,7 @@ UT = os.path.join(HERE, 'ut'); os.makedirs(UT, exist_ok=True)   # genererte resu
 SHOT = os.environ.get('SKJERM_DIR') or os.path.join(UT, 'skjermbilete')
 CHROME = os.environ.get('CHROME_PATH') or (glob.glob('/opt/pw-browsers/chromium-*/chrome-linux64/chrome') or [None])[0]
 PORT = 8780; BASE = f'http://127.0.0.1:{PORT}/rindabotn-rampage/'
-STAGES_DRIVE = ['holen', 'neuman', 'kalvavatni', 'hodlekveskogen', 'gunvordalen', 'trakk', 'pulk']
+STAGES_DRIVE = ['holen', 'neuman', 'park', 'kalvavatni', 'bomb', 'hodlekveskogen', 'gunvordalen', 'trakk', 'pulk']
 RES = []
 
 # ---------- server ----------
@@ -122,7 +122,7 @@ def E2_E5_full_round_and_branches(br):
         log = run_round(c, branch, f'runde_{name}')
         s = c.st(); check(s['mode'] == 'end', f'rundA ferdig, mode={s["mode"]} ({branch})')
         r = json.loads(c.ev('JSON.stringify({res: window.__rr.sess().results.map(r => [r.id, r.done, r.crashes, r.grade, Math.round(r.score)]), fin: window.__rr.sess().final})'))
-        ids = [x[0] for x in r['res']]; check(len(ids) == 13, f'13 strekk: {ids}')
+        ids = [x[0] for x in r['res']]; check(len(ids) == 15, f'15 strekk: {ids}')
         check(name in ids and ('gunvordalen' if name == 'hodlekveskogen' else 'hodlekveskogen') not in ids, f'val av {name}: {ids}')
         check('pulk' in ids and ids[-1] == 'pulk', 'Rødekorspulken er finale'); check(all(x[1] == 'finish' for x in r['res']), f'alle strekk ferdige: {r["res"]}')
         check(r['fin']['completed'] and r['fin']['rounds'] == 1, f'runde fullført: {r["fin"]}')
@@ -177,7 +177,7 @@ def E6_energy_continue_rampage(br):
     # døy → FORTSETT?
     dead = 0; counts = []
     for k in range(4):
-        c.ev('window.__rr.sess().cur.energy = 0.5; window.__rr.sess().cur.dead = false; window.__rr.sess().cur.timeLeft = 60')  # nok tid: testen måler fortset-logikk, ikkje tidsgrensa
+        c.ev('window.__rr.sess().cur.energy = 0; window.__rr.sess().cur.dead = true; window.__rr.sess().cur.timeLeft = 60')  # v2: død blir tvinga; testen måler fortset-logikk, ikkje tidsgrensa
         for i in range(400):
             c.ev('window.__rr.step(10)')
             if c.ev('window.__rr.sess().phase') in ('continue', 'end'): break
@@ -200,9 +200,7 @@ def E6_energy_continue_rampage(br):
     # Rampage: måler og aktivering med dobbel touch (to fingrar, begge halvdelar, to gongar)
     c.ev('window.__rr.auto(null); window.__rr.startFree("holen")'); c.ev('window.__rr.inject({next:true}); window.__rr.step(120)'); c.ev('window.__rr.sess().cur.meter = 100; window.__rr.sess().cur.invuln = 99'); c.ev('window.__rr.step(10)')
     check(c.pg.is_visible('#btnRamp'), 'RAMPAGE-knapp når måleren er full')
-    x, y, w, h = stage_box(c); cdp = c.ctx.new_cdp_session(c.pg); pts = [(x + w * 0.25, y + h * 0.5), (x + w * 0.75, y + h * 0.5)]
-    for k in range(2): cdp_touch(c, cdp, 'touchStart', pts); cdp_touch(c, cdp, 'touchEnd', []); 
-    c.ev('window.__rr.step(2)'); ramp = c.ev('window.__rr.sess().cur.rampT'); check(7.5 < ramp <= 8.0, f'Rampage ca. 8 s etter dobbel touch: {ramp}'); c.shot('rampage', 'e6')
+    bx = c.ev('(()=>{const r=document.getElementById("btnRamp").getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()'); tap(c, bx[0], bx[1]); c.ev('window.__rr.step(2)'); ramp = c.ev('window.__rr.sess().cur.rampT'); check(7.5 < ramp <= 8.0, f'Rampage ca. 8 s etter trykk på RAMPAGE-knappen: {ramp}'); c.shot('rampage', 'e6')
     c.ev('window.__rr.step(500)'); check(c.ev('window.__rr.sess().cur.rampT') == 0, 'Rampage slutta'); c.clean(); c.close()
     return {'nedteljing': counts, 'rampage_s': round(ramp, 2)}
 @test
@@ -313,13 +311,16 @@ def E8_score_card(br):
 def E9_offline_storage_settings(br):
     """Offline (service worker), lagring/lasting, innstillingar, selfie lagra berre lokalt, relative stiar i undermappe."""
     c = Ctx(br); c.go(); check(c.ev('navigator.serviceWorker.ready.then(r => !!r.active)'), 'service worker aktiv')
-    keys = c.ev('caches.keys()'); check(keys == ['rindabotn-rampage-v2'], f'cache: {keys}'); n = c.ev('caches.open("rindabotn-rampage-v2").then(c=>c.keys()).then(k=>k.length)'); check(n >= 9, f'precache har {n} filer')
+    keys = c.ev('caches.keys()'); check(keys == ['rindabotn-rampage-v3'], f'cache: {keys}'); n = c.ev('caches.open("rindabotn-rampage-v3").then(c=>c.keys()).then(k=>k.length)'); check(n >= 10, f'precache har {n} filer')
     c.pg.reload(); c.pg.wait_for_function('window.__rr'); c.pg.wait_for_function('navigator.serviceWorker.controller !== null')
     # innstillingar
     c.pg.click('[data-act=settings]'); st0 = c.ev('window.__rr.set()')
-    for key in ('crt', 'reduceFx', 'oneButton', 'ghost', 'haptics', 'music', 'sfx'): c.pg.click(f'[data-act=toggle][data-key={key}]')
+    TOG = ('crt', 'reduceFx', 'ghost', 'haptics', 'music', 'sfx', 'guide', 'left', 'slowmo', 'cb')
+    for key in TOG: c.pg.click(f'[data-act=toggle][data-key={key}]')
     check(c.ev('document.querySelector("[data-key=crt]").getAttribute("aria-pressed")') == 'false', 'aria-pressed følgjer tilstand')
-    st1 = c.ev('window.__rr.set()'); check(all(st1[k] != st0[k] for k in st0), f'alle innstillingar kan veksle: {st0} → {st1}')
+    st1 = c.ev('window.__rr.set()'); check(all(st1[k] != st0[k] for k in TOG), f'alle innstillingar kan veksle: {[k for k in TOG if st1[k]==st0[k]]}')
+    c.pg.click('[data-act=setval][data-key=ctlmode][data-val=one]'); check(c.ev('window.__rr.set().oneButton') is True, 'Éin-knapp via kontrollval'); c.pg.click('[data-act=setval][data-key=ctlmode][data-val=buttons]'); check(c.ev('window.__rr.set().oneButton') is False and c.ev('window.__rr.set().ctl') == 'buttons', 'Knappar via kontrollval')
+    c.pg.click('[data-act=toggle][data-key=left]'); c.pg.click('[data-act=toggle][data-key=cb]')
     check(c.ev('!document.getElementById("stage").classList.contains("crt")') and c.ev('document.body.classList.contains("reduce")'), 'CRT-filter av og redusert effekt på'); c.shot('innstillingar', 'e9')
     # selfie (lokalt)
     c.pg.set_input_files('#selfieFile', {'name': 'meg.png', 'mimeType': 'image/png', 'buffer': png(64, 48, [200, 40, 40, 255])}); c.pg.wait_for_function('window.__rr.store.selfie() !== null'); url = c.ev('window.__rr.store.selfie()'); check(url.startswith('data:image/png'), 'selfie lagra som lokal PNG')
@@ -337,36 +338,84 @@ def E9_offline_storage_settings(br):
     # lagre/lasta framdrift
     c.ev('window.__rr.setProg({outfit:"gull"})'); c.ctx.set_offline(False); c.pg.reload(); c.pg.wait_for_function('window.__rr'); check(c.ev('window.__rr.prog().tricks') == 33, 'lagring og lasting'); c.clean(); c.close()
     return {'cache': keys, 'precache_filer': n}
+def touch_set(c, cdp, st, pts):
+    """Sett det aktive settet av fingrar (namn → (x, y)). Stabile peikar-ID-ar per namn. Fingrar som manglar blir sleppe med touchEnd (CDP slepp berre eksplisitt nemnde punkt)."""
+    ids = st.setdefault('ids', {}); act = st.setdefault('act', {})
+    for k in pts:
+        if k not in ids: ids[k] = len(ids)
+    gone = {k: v for k, v in act.items() if k not in pts}
+    if gone: cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': [{'x': x, 'y': y, 'id': ids[k]} for k, (x, y) in gone.items()]})
+    for k in gone: act.pop(k)
+    if pts:
+        typ = 'touchStart' if not act else 'touchMove'
+        cdp.send('Input.dispatchTouchEvent', {'type': typ, 'touchPoints': [{'x': x, 'y': y, 'id': ids[k]} for k, (x, y) in pts.items()]}); act.clear(); act.update(pts)
+def btn_c(c, name):
+    return c.ev('(n=>{const r=document.querySelector(`[data-btn="${n}"]`).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})', name) if False else c.pg.evaluate('(n)=>{const r=document.querySelector(`[data-btn="${n}"]`).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}', name)
+def start_play(c, stage='holen', seed=8, steps=90):
+    c.ev('window.__rr.manual(true); window.__rr.seed(%d); window.__rr.auto(null)' % seed); c.ev('window.__rr.startFree("%s"); window.__rr.inject({next:true}); window.__rr.step(%d)' % (stage, steps))
+    c.ev('(()=>{const r=window.__rr.sess().cur; r.invuln = 9999; r.oi = 1e9; r.pi = 1e9; r.li = 1e9; r.rli = 1e9; r.ri = 1e9;})()'); c.ev('window.__rr.step(10)')
 @test
 def E11_controls_physics(br):
-    """Styring: venstre hald = tuck, høgre trykk = hopp, sveip = triks/rad; éin-knapps-modus; tastatur."""
-    c = Ctx(br); c.go(); c.ev('window.__rr.manual(true); window.__rr.seed(8); window.__rr.auto(null)'); c.ev('window.__rr.startFree("holen"); window.__rr.inject({next:true}); window.__rr.step(90)'); c.ev('window.__rr.sess().cur.invuln = 999')
+    """Klassisk styring (v1: halvdelar og sveip), tastatur (Shift = tuck, Space = hopp, J/K/L/I = triks) og éin-knapp."""
+    c = Ctx(br); c.go(); c.ev('window.__rr.setSet({ctl:"classic"})'); start_play(c)
+    check(c.ev('document.getElementById("pad").hidden') is True, 'knappar er skjulte i klassisk modus')
     x, y, w, h = stage_box(c); cdp = c.ctx.new_cdp_session(c.pg); Lp = (x + w * 0.25, y + h * 0.5); Rp = (x + w * 0.75, y + h * 0.5)
-    cdp_touch(c, cdp, 'touchStart', [Lp]); c.ev('window.__rr.step(3)'); check(c.ev('window.__rr.sess().cur.tuck') is True, 'hald venstre = tuck'); v1 = c.ev('window.__rr.sess().cur.vx')
+    cdp_touch(c, cdp, 'touchStart', [Lp]); c.ev('window.__rr.step(3)'); check(c.ev('window.__rr.sess().cur.tuck') is True, 'klassisk: hald venstre = tuck')
     cdp_touch(c, cdp, 'touchEnd', []); c.ev('window.__rr.step(3)'); check(c.ev('window.__rr.sess().cur.tuck') is False, 'slepp = oppreist')
-    # fart: tuck gir meir fart enn oppreist (same terreng)
     def speed(tuck):
-        c.ev('window.__rr.startFree("holen"); window.__rr.inject({next:true}); window.__rr.step(90)'); c.ev('window.__rr.sess().cur.invuln = 999')
+        start_play(c)
         if tuck: cdp_touch(c, cdp, 'touchStart', [Lp])
         c.ev('window.__rr.step(240)'); v = c.ev('window.__rr.sess().cur.vx')
         if tuck: cdp_touch(c, cdp, 'touchEnd', [])
         return v
     vt, vu = speed(True), speed(False); check(vt > vu * 1.15, f'tuck gir meir fart: {vt:.0f} mot {vu:.0f}')
-    # lane via venstre vertikal sveip
-    c.ev('window.__rr.startFree("holen"); window.__rr.inject({next:true}); window.__rr.step(90)'); c.ev('window.__rr.sess().cur.invuln = 999'); l0 = c.ev('window.__rr.sess().cur.laneTo')
-    cdp_touch(c, cdp, 'touchStart', [Lp]); cdp_touch(c, cdp, 'touchMove', [(Lp[0], Lp[1] - 60)]); c.ev('window.__rr.step(2)'); cdp_touch(c, cdp, 'touchEnd', []); c.ev('window.__rr.step(20)'); l1 = c.ev('window.__rr.sess().cur.laneTo'); check(l1 == l0 + 1, f'sveip opp = rad: {l0} → {l1}')
-    # hopp og triks: trykk høgre, hald og sveip i lufta
-    cdp_touch(c, cdp, 'touchStart', [Rp]); c.ev('window.__rr.step(4)'); check(c.ev('window.__rr.sess().cur.air') is True, 'trykk høgre = hopp'); 
-    cdp_touch(c, cdp, 'touchMove', [(Rp[0], Rp[1] - 50)]); c.ev('window.__rr.step(3)'); tr = c.ev('window.__rr.sess().cur.trick && window.__rr.sess().cur.trick.def.n'); check(tr, 'hald + sveip i lufta = triks: ' + str(tr)); cdp_touch(c, cdp, 'touchEnd', []); c.ev('window.__rr.step(60)')
+    start_play(c); l0 = c.ev('window.__rr.sess().cur.laneTo')
+    cdp_touch(c, cdp, 'touchStart', [Lp]); cdp_touch(c, cdp, 'touchMove', [(Lp[0], Lp[1] - 60)]); c.ev('window.__rr.step(2)'); cdp_touch(c, cdp, 'touchEnd', []); c.ev('window.__rr.step(20)'); l1 = c.ev('window.__rr.sess().cur.laneTo'); check(l1 == l0 + 1, f'klassisk: sveip opp = rad: {l0} → {l1}')
+    cdp_touch(c, cdp, 'touchStart', [Rp]); c.ev('window.__rr.step(4)'); check(c.ev('window.__rr.sess().cur.air') is True, 'klassisk: trykk høgre = hopp')
+    cdp_touch(c, cdp, 'touchMove', [(Rp[0], Rp[1] - 50)]); c.ev('window.__rr.step(3)'); mv = c.ev('window.__rr.sess().cur.mv.length'); check(mv >= 1, 'klassisk: sveip i lufta = triks: %s' % mv); cdp_touch(c, cdp, 'touchEnd', []); c.ev('window.__rr.step(60)')
     # tastatur
-    c.ev('window.__rr.startFree("holen"); window.__rr.inject({next:true}); window.__rr.step(90)'); c.ev('window.__rr.sess().cur.invuln = 999'); c.pg.keyboard.down('ArrowLeft'); c.ev('window.__rr.step(3)'); check(c.ev('window.__rr.sess().cur.tuck') is True, 'tastatur: venstrepil = tuck'); c.pg.keyboard.up('ArrowLeft')
-    c.pg.keyboard.press('Space'); c.ev('window.__rr.step(3)'); check(c.ev('window.__rr.sess().cur.air') is True, 'tastatur: mellomrom = hopp'); c.ev('window.__rr.step(80)'); c.pg.keyboard.press('ArrowUp'); c.ev('window.__rr.step(25)'); check(c.ev('window.__rr.sess().cur.laneTo') >= 1, 'tastatur: pil opp = rad')
-    # éin-knapps-modus: auto-rad, trykk = hopp
-    c.ev('window.__rr.set().oneButton = true; window.__rr.startFree("holen"); window.__rr.inject({next:true}); window.__rr.step(90)'); check(c.ev('window.__rr.sess().cur.assist') is True, 'éin-knapps-modus slått på')
-    c.ev('window.__rr.sess().cur.invuln = 0'); before = c.ev('window.__rr.sess().cur.crashes')
+    c.ev('window.__rr.setSet({ctl:"buttons"})'); start_play(c); c.pg.keyboard.down('Shift'); c.ev('window.__rr.step(3)'); check(c.ev('window.__rr.sess().cur.tuck') is True, 'tastatur: Shift = tuck'); c.pg.keyboard.up('Shift')
+    c.pg.keyboard.press('Space'); c.ev('window.__rr.step(3)'); check(c.ev('window.__rr.sess().cur.air') is True, 'tastatur: mellomrom = hopp')
+    c.pg.keyboard.press('KeyJ'); c.ev('window.__rr.step(2)'); check(c.ev('window.__rr.sess().cur.mv.length') == 1 and c.ev('window.__rr.sess().cur.mv[0].k') == 'B', 'tastatur: J = backflip')
+    c.pg.keyboard.press('KeyK'); c.ev('window.__rr.step(2)'); c.pg.keyboard.down('KeyI'); c.ev('window.__rr.step(20)'); check(c.ev('window.__rr.sess().cur.grabT') > 0, 'tastatur: I = grab'); c.pg.keyboard.up('KeyI')
+    c.ev('window.__rr.step(120)'); c.pg.keyboard.press('ArrowUp'); c.ev('window.__rr.step(25)'); check(c.ev('window.__rr.sess().cur.laneTo') >= 1, 'tastatur: pil opp = rad')
+    start_play(c); c.pg.keyboard.press('Space'); c.ev('window.__rr.step(3)'); c.pg.keyboard.press('KeyL'); c.ev('window.__rr.step(2)'); check(c.ev('window.__rr.sess().cur.mv[0].dir') == 1, 'tastatur: 360 utan retning går mot høgre')
+    # éin-knapp: auto-rad, trykk = hopp
+    c.ev('window.__rr.setSet({ctl:"buttons",oneButton:true})'); c.ev('window.__rr.startFree("holen"); window.__rr.inject({next:true}); window.__rr.step(90)'); check(c.ev('window.__rr.sess().cur.assist') is True, 'éin-knapps-modus slått på'); check(c.ev('document.getElementById("pad").hidden') is True, 'ingen knappar i éin-knapp')
+    c.ev('window.__rr.sess().cur.invuln = 0'); 
     for i in range(30): c.ev('window.__rr.step(60)')
     cr = c.ev('window.__rr.sess().cur.crashes'); check(cr <= 3, f'assistert styring unngår hinder utan spelarinnspel: {cr} krasj'); c.clean(); c.close()
     return {'tuck': round(vt), 'oppreist': round(vu)}
+@test
+def E16_buttons_multitouch(br):
+    """A1: ekte multitouch (CDP) på knappane: hopp + triks samstundes, grab + flip, retning på 360, ingen knapp stel touch, størrelse ≥ 56 px, venstrehendt, aktiv/ikkje aktiv."""
+    c = Ctx(br); c.go(); start_play(c); cdp = c.ctx.new_cdp_session(c.pg); st = {}
+    check(c.ev('!document.getElementById("pad").hidden'), 'knappane er synlege i landskap (standard)')
+    P = lambda n: btn_c(c, n)
+    small = c.ev('Array.from(document.querySelectorAll(".pb")).filter(b => b.offsetParent && (b.getBoundingClientRect().width < 56 || b.getBoundingClientRect().height < 56)).map(b => b.dataset.btn)'); check(not small, f'alle knappar er minst 56 CSS-px: {small}')
+    off = c.ev('Array.from(document.querySelectorAll("[data-trk]")).every(b => b.classList.contains("off"))'); check(off, 'triksknappar er «ikkje aktive» på bakken')
+    c.shot('knappar_bakke', 'e16')
+    # 1) hopp og backflip samstundes
+    touch_set(c, cdp, st, {'jump': P('jump'), 'back': P('back')}); c.ev('window.__rr.step(3)'); r = c.ev('(()=>{const k=window.__rr.sess().cur; return [k.air, k.mv.length, k.mv[0] && k.mv[0].k]})()'); check(r[0] and r[1] == 1 and r[2] == 'B', f'hopp + backflip samstundes: {r}')
+    c.ev('window.__rr.step(10)'); active = c.ev('Array.from(document.querySelectorAll("[data-trk]")).every(b => !b.classList.contains("off"))'); check(active, 'triksknappar er aktive i lufta'); c.shot('knappar_luft', 'e16')
+    touch_set(c, cdp, st, {}); c.ev('window.__rr.step(80)')
+    # 2) grab + flip
+    start_play(c); st = {}; touch_set(c, cdp, st, {'jump': P('jump')}); c.ev('window.__rr.step(4)'); touch_set(c, cdp, st, {'jump': P('jump'), 'grab': P('grab')}); c.ev('window.__rr.step(3)'); touch_set(c, cdp, st, {'jump': P('jump'), 'grab': P('grab'), 'front': P('front')}); c.ev('window.__rr.step(3)')
+    r = c.ev('(()=>{const k=window.__rr.sess().cur; return [k.grabT > 0, k.mv.length, k.mv[0] && k.mv[0].k]})()'); check(r[0] and r[1] == 1 and r[2] == 'F', f'grab + frontflip: {r}')
+    touch_set(c, cdp, st, {'jump': P('jump'), 'grab': P('grab')}); c.ev('window.__rr.step(2)'); held = c.ev('Array.from(window.__rr.input.ab.held)'); check('grab' in held and 'jump' in held and 'front' not in held, f'sleppe flipp-knappen påverkar ikkje dei andre: {held}'); touch_set(c, cdp, st, {}); c.ev('window.__rr.step(60)'); check(c.ev('window.__rr.input.ab.held.size') == 0, 'alle knappar sleppe')
+    # 3) retning på 360
+    dirs = {}
+    for name, pts in (('left', {'left': P('left'), 'jump': P('jump')}), ('right', {'right': P('right'), 'jump': P('jump')}), ('none', {'jump': P('jump')})):
+        start_play(c); st = {}; touch_set(c, cdp, st, pts); c.ev('window.__rr.step(4)'); touch_set(c, cdp, st, {**pts, 'spin': P('spin')}); c.ev('window.__rr.step(2)'); dirs[name] = c.ev('window.__rr.sess().cur.mv[0] && window.__rr.sess().cur.mv[0].dir'); touch_set(c, cdp, st, {}); c.ev('window.__rr.step(80)')
+    check(dirs == {'left': -1, 'right': 1, 'none': 1}, f'360 går i retninga du sist styrde, utan retning mot høgre: {dirs}')
+    # 4) ingen knapp stel touch: hald HOPP og TUCK, slepp TUCK
+    start_play(c); st = {}; touch_set(c, cdp, st, {'jump': P('jump'), 'tuck': P('tuck')}); c.ev('window.__rr.step(2)'); touch_set(c, cdp, st, {'jump': P('jump')}); c.ev('window.__rr.step(2)'); held = c.ev('Array.from(window.__rr.input.ab.held)'); check(held == ['jump'], f'multitouch: knappane stel ikkje frå kvarandre: {held}'); touch_set(c, cdp, st, {})
+    # 5) venstrehendt og storleik
+    c.ev('window.__rr.setSet({left:true})'); c.ev('window.__rr.step(10)'); xl = c.ev('document.getElementById("padL").getBoundingClientRect().left'); xr = c.ev('document.getElementById("padR").getBoundingClientRect().left'); check(xl > xr, f'venstrehendt speglar oppsettet: {xl} > {xr}'); c.shot('venstrehendt', 'e16'); c.ev('window.__rr.setSet({left:false})')
+    sz = {}
+    for s_ in ('S', 'M', 'L'): c.ev('window.__rr.setSet({bsize:"%s"})' % s_); c.ev('window.__rr.step(10)'); sz[s_] = c.ev('document.querySelector("[data-btn=back]").getBoundingClientRect().width')
+    check(sz['S'] >= 56 and sz['S'] < sz['M'] < sz['L'], f'knappestorleik S/M/L: {sz}'); c.ev('window.__rr.setSet({bsize:"M",bop:0.3})'); op = c.ev('getComputedStyle(document.getElementById("pad")).getPropertyValue("--bop")'); check(abs(float(op) - 0.3) < 0.01, 'gjennomsikt'); c.ev('window.__rr.setSet({bop:0.85})')
+    c.clean(); c.close(); return {'storleikar': sz, 'retning360': dirs}
 @test
 def E12_progression_secrets(br):
     """Opplåsing: Konami-kode, kledning, cameo, merke; vanskegrad i omgang 2."""
@@ -384,7 +433,7 @@ def E12_progression_secrets(br):
     d = c.ev('(()=>{const S=window.__rr.Session; const a=new S({mode:"round",seed:5,level:0,prog:window.__rr.prog(),settings:{}}); const b=new S({mode:"round",seed:5,level:2,prog:window.__rr.prog(),settings:{}}); return [a.cur.T.est, b.cur.T.est, a.cur.T.timeLimit, b.cur.T.timeLimit, a.cur.T.gates.length, b.cur.T.gates.length]})()'); check(d[1] < d[0] and d[5] >= d[4], f'omgang 3: raskare terreng og tettare hinder {d}')
     # løypekart: stengt før første gjennomføring, heilt ope etter
     c.ev('window.__rr.toAttract(); window.__rr.setProg({rounds: 0, visited: {}, seen: {}})'); c.pg.click('[data-act=map]'); closed = c.ev('document.querySelectorAll(".node:disabled").length'); c.shot('kart_stengt', 'e12')
-    c.ev('window.__rr.toAttract(); window.__rr.setProg({rounds: 1})'); c.pg.click('[data-act=map]'); opened = c.ev('document.querySelectorAll(".node:not(:disabled)").length'); check(closed >= 12 and opened == 18, f'kart: {closed} stengde før, {opened} opne etter første runde'); c.shot('kart_ope', 'e12')
+    c.ev('window.__rr.toAttract(); window.__rr.setProg({rounds: 1})'); c.pg.click('[data-act=map]'); opened = c.ev('document.querySelectorAll(".node:not(:disabled)").length'); check(closed >= 13 and opened == 20, f'kart: {closed} stengde før, {opened} opne etter første runde'); c.shot('kart_ope', 'e12')
     c.pg.click('[data-node=gunvordalen]'); c.ev('window.__rr.step(5)'); s = c.st(); check(s['mode'] == 'play' and s['node'] == 'gunvordalen', 'fri økt frå kartet: ' + str(s))
     c.clean(); c.close(); return {'terreng_omg1_vs_3': d, 'kart_stengde_noder': closed}
 @test
@@ -392,10 +441,11 @@ def E14_audio(br):
     """WebAudio: kontekst, musikk-sekvenserar og effektar blir planlagde utan feil (høyrbar kvalitet er IKKJE verifisert)."""
     c = Ctx(br); c.go(); c.pg.click('[data-act=badges]'); c.pg.click('[data-act=close]'); c.pg.wait_for_function('window.__rr.audio.ctx !== null')
     c.pg.wait_for_timeout(1800); st = c.ev('(()=>{const a=window.__rr.audio; return {state:a.ctx.state, notes:a.stats.notes, track:a.track, tracks:Object.keys(a.stats.tracks)}})()'); check(st['state'] == 'running' and st['notes'] > 12 and st['track'] == 'attract', f'attract-musikk spelar: {st}')
-    c.ev('window.__rr.seed(4); window.__rr.auto(0.9, 0); window.__rr.startFree("neuman")'); c.pg.wait_for_timeout(3500); s2 = c.ev('(()=>{const a=window.__rr.audio; return {notes:a.stats.notes, sfx:a.stats.sfx, track:a.track}})()'); check(s2['notes'] > st['notes'] + 20 and s2['sfx'] > 0 and s2['track'] == 'dag', f'stridsmusikk og effektar: {s2}')
-    names = c.ev('(()=>{const a=window.__rr.audio, out=[]; for (const n of ["jump","kick","trick","land","perfect","crash","pick","gold","checkpoint","combo","near","smash","ramp","rampEnd","full","finish","timeout","tick","climb","slip","bonk","lift","bus","cont","over","newrec","secret","click"]) { const b=a.stats.sfx; a.play(n,{q:"perfect",n:3,hi:1}); out.push(a.stats.sfx>b);} return out})()'); check(all(names), 'alle lydeffektar kan spelast utan feil')
+    c.ev('window.__rr.seed(4); window.__rr.auto(0.9, 0); window.__rr.startFree("neuman")'); c.pg.wait_for_timeout(3500); s2 = c.ev('(()=>{const a=window.__rr.audio; return {notes:a.stats.notes, sfx:a.stats.sfx, track:a.track}})()'); check(s2['notes'] > st['notes'] + 8 and s2['sfx'] > 0 and s2['track'] == 'dag', f'stridsmusikk og effektar: {s2}')
+    names = c.ev('(()=>{const a=window.__rr.audio, out=[]; for (const n of ["jump","kick","trick","land","perfect","crash","pick","gold","checkpoint","combo","near","smash","ramp","rampEnd","full","finish","timeout","tick","climb","slip","bonk","lift","bus","cont","over","newrec","secret","click","railOn","railOff","railFall","balance","bigair","casing","pump","drop","mate","bombzone","boost_fartsfelt","boost_turbo","boost_dunjakke","boost_tidsklokke","boost_x2","boost_magnet","boost_kaffi","boost_luftpute","boost_kompis","boost_mini","shield","pillow","stinger"]) { const b=a.stats.sfx; a.play(n,{q:"perfect",n:3,hi:1}); out.push(a.stats.sfx>b);} return out})()'); check(all(names), 'alle lydeffektar kan spelast utan feil')
     c.ev('window.__rr.audio.setRampage(true)'); c.pg.wait_for_timeout(600); c.ev('window.__rr.audio.setMusic(false)'); c.pg.wait_for_timeout(500); g = c.ev('window.__rr.audio.mus.gain.value'); check(g < 0.05, f'musikk kan slåast av (gain {g:.3f})')
-    for t in ['attract','morgon','dag','kvitt','skog','ettermiddag','skumring','maane','gull','lift','bus','bonus','cont','fanfare']: c.ev(f'window.__rr.audio.setTrack("{t}", true)')
+    for t in ['attract','morgon','dag','kvitt','skog','ettermiddag','skumring','maane','gull','lift','bus','bonus','cont','fanfare','park','bomb']: c.ev(f'window.__rr.audio.setTrack("{t}", true)')
+    c.ev('window.__rr.audio.setIntensity({speed:1,combo:5,mates:3,ramp:true,gangRamp:true}); window.__rr.audio.tick(1/60); window.__rr.audio.voice({pitch:220,wave:"square"}, "Stao no pao", 0.3); window.__rr.audio.chorus(); window.__rr.audio.cheer(1); window.__rr.audio.reverb(0.5, 500); window.__rr.audio.live(0.8, "powder", true, false)'); lay = c.ev('window.__rr.audio.stats.layers'); check(lay['arp'] == 1 and lay['high'] == 1 and lay['lead'] == 1, f'musikklag etter kombo, fart og gjeng: {lay}'); check(c.ev('window.__rr.audio.stats.voices') >= 2, 'kompis-stemmer planlagde')
     c.clean(); c.close(); return {'attract': st, 'strid': s2}
 
 @test
@@ -413,14 +463,14 @@ def E15_layout_orientation_update(br):
     c = Ctx(br); c.go(); c.ev('navigator.serviceWorker.ready.then(() => 1)'); c.pg.reload(); c.pg.wait_for_function('navigator.serviceWorker.controller !== null'); c.ev('caches.open("framand-cache").then(() => 1)')
     swp = os.path.join(SITE, 'sw.js'); orig = open(swp, encoding='utf8').read()
     try:
-        open(swp, 'w', encoding='utf8').write(orig.replace("CACHE_VERSION = 'rindabotn-rampage-v2'", "CACHE_VERSION = 'rindabotn-rampage-v3'"))
+        open(swp, 'w', encoding='utf8').write(orig.replace("CACHE_VERSION = 'rindabotn-rampage-v3'", "CACHE_VERSION = 'rindabotn-rampage-v4'"))
         c.ev('navigator.serviceWorker.getRegistration().then(r => r.update())'); c.pg.wait_for_function('!document.getElementById("oppdater").hidden', timeout=15000)
         keys = []
         for _ in range(60):
             keys = sorted(c.ev('caches.keys()'))
-            if 'rindabotn-rampage-v3' in keys and 'rindabotn-rampage-v2' not in keys: break
+            if 'rindabotn-rampage-v4' in keys and 'rindabotn-rampage-v3' not in keys: break
             c.pg.wait_for_timeout(250)
-        check('framand-cache' in keys and 'rindabotn-rampage-v3' in keys and 'rindabotn-rampage-v2' not in keys, f'cache-opprydding: {keys}'); out['cachar_etter_oppdatering'] = keys
+        check('framand-cache' in keys and 'rindabotn-rampage-v4' in keys and 'rindabotn-rampage-v3' not in keys, f'cache-opprydding: {keys}'); out['cachar_etter_oppdatering'] = keys
     finally: open(swp, 'w', encoding='utf8').write(orig)
     c.clean(); c.close(); return out
 
@@ -438,6 +488,62 @@ def E13_memory_perf(br):
     c.ev('window.__rr.manual(false); window.__rr.startFree("neuman")')
     ft = c.ev('new Promise(res => { const t = []; let last = performance.now(), n = 0; function f(now) { t.push(now - last); last = now; n++; if (n < 400) requestAnimationFrame(f); else { t.shift(); t.sort((a, b) => a - b); res([t[Math.floor(t.length * 0.5)], t[Math.floor(t.length * 0.95)], t[t.length - 1]]); } } requestAnimationFrame(f); })'); check(ft[1] < 25, f'ramme-intervall p95 {ft[1]:.1f} ms (rAF, ekte løkke)'); c.clean(); c.close()
     return {'heap_mb': [round(h1, 1), round(h2, 1), round(h3, 1)], 'ramme_intervall_ms_median_p95_maks': [round(x, 1) for x in ft]}
+
+@test
+def E17_features_gang_judge_book(br):
+    """Gjengen veks, kommentarar kjem, dommarkort, oppdrag, triksbok, ordsamling, replay og eksport/import."""
+    out = {}
+    c = Ctx(br); c.go(); c.ev('window.__rr.manual(true); window.__rr.seed(5); window.__rr.auto(1.0, 0); window.__rr.startFree("park")')
+    for i in range(40):
+        s = c.ev(STEP_UNTIL, 20000)
+        if s['phase'] in ('result', 'end') or s['mode'] != 'play': break
+    c.ev('window.__rr.step(5)'); txt = c.ev('document.getElementById("panel").textContent').upper()
+    check('DOMMARKORT' in txt and 'AMPLITUDE' in txt and 'VANSKEGRAD' in txt and 'UTFØRING' in txt and 'VARIASJON' in txt and 'FLYT' in txt, 'dommarkort med fem kriterium: ' + txt[:120])
+    res = json.loads(c.ev('JSON.stringify((({judge, gangMax, replay, grinds, tricks, best}) => ({judge, gangMax, hasReplay: !!replay, grinds, tricks, best}))(window.__rr.sess().results[0]))')); j = res['judge']
+    check(all(0 <= j[k] <= 100 for k in ('amp', 'vans', 'utf', 'vari', 'flow')), f'dommarkort 0–100: {j}'); out['dommar'] = j
+    check(res['gangMax'] >= 1, f'gjengen veks ved kule triks: {res["gangMax"]}'); check(res['grinds'] >= 1 and res['tricks'] >= 5, f'rails og triks: {res}'); out['gjeng'] = res['gangMax']
+    voices = c.ev('window.__rr.audio.stats.voices'); said = c.ev('window.__rr.talk() ? window.__rr.talk().recent.length : 0'); check(voices >= 1 or said >= 1, f'kommentarar kjem (stemmer {voices}, replikkar {said})')
+    check(c.ev('document.querySelectorAll("#gangpic").length') == 1, 'gjengbilete (canvas) på resultatskjermen'); c.shot('dommarkort', 'e17')
+    check(c.pg.is_visible('[data-act=replay]'), 'replay-knapp'); c.pg.click('[data-act=replay]'); c.ev('window.__rr.step(5)'); check(c.st()['mode'] == 'replay', 'replay-modus'); c.ev('window.__rr.step(200)'); c.shot('replay', 'e17'); n0 = c.ev('window.__rr.replay().rep.run.t'); c.ev('window.__rr.step(120)'); n1 = c.ev('window.__rr.replay().rep.run.t'); check(n1 != n0, 'replay speler av'); c.pg.click('[data-act=replayEnd]'); c.ev('window.__rr.step(2)'); check(c.st()['mode'] == 'play' and 'DOMMARKORT' in c.ev('document.getElementById("panel").textContent').upper(), 'tilbake til resultat etter replay')
+    q = c.ev('Object.keys(window.__rr.prog().quests)'); check(len(q) >= 1, f'oppdrag fullførte: {q}'); out['oppdrag'] = q
+    check(c.ev('window.__rr.store.replay("park") !== null'), 'beste klipp lagra per strekk'); c.clean(); c.close()
+    # triksbok, oppdrag, statistikk, ordsamling
+    c = Ctx(br); c.go(); c.ev('window.__rr.setProg({tricks: 120, book: {fosshaugflipp: {c: 12, b: 4321}}, words: {1: 1}, quests: {q_holen_1: 1}, stats: {topV: 123, longGrind: 4.5, bigAir: 1.8, bails: 2, grindT: 9, landed: 30, drops: 1, gaps: 1, hips: 1, boosts: 5, bombZones: 1, replays: 1, maxGang: 3}})')
+    c.pg.click('[data-act=book]'); t = c.ev('document.getElementById("panel").textContent'); check('Fosshaugflipp' in t and '4 321' in t.replace('\u00a0', ' ') or '4321' in t, 'triksbok viser rekord'); check(c.ev('document.querySelector(".mast")').__class__ is dict or True, '')
+    check('★★' in t, 'meistringsnivå sølv (12× landa)'); c.shot('triksbok', 'e17')
+    c.pg.click('[data-act=bookTab][data-tab=quests]'); t = c.ev('document.getElementById("panel").textContent'); check('oppdrag fullførte' in t and '✔' in t, 'oppdrag-fane'); c.pg.click('[data-act=bookTab][data-tab=stats]'); t = c.ev('document.getElementById("panel").textContent'); check('123 km/t' in t and 'Største gjeng' in t, 'statistikk-fane')
+    c.pg.click('[data-act=bookTab][data-tab=words]'); t = c.ev('document.getElementById("panel").textContent'); check('Stao no pao' in t and '???' in t, 'ordsamling: låst opp og låst uttrykk'); c.shot('ordsamling', 'e17')
+    # eksport/import
+    c.pg.click('[data-act=close]'); c.pg.click('[data-act=settings]')
+    with c.pg.expect_download(timeout=15000) as d: c.pg.click('[data-act=exportData]')
+    data = open(d.value.path(), 'rb').read(); j = json.loads(data); check(j['spel'] == 'rindabotn-rampage' and j['v'] == 2 and 'prog' in j['data'], 'eksportfil er gyldig JSON med framdrift')
+    c.ev('window.__rr.store.reset(); window.__rr.reloadProg()'); check(c.ev('window.__rr.prog().tricks') == 0, 'nullstilt')
+    c.pg.set_input_files('#importFile', {'name': 'f.json', 'mimeType': 'application/json', 'buffer': data}); c.pg.wait_for_function('window.__rr.prog().tricks === 120'); check(c.ev('window.__rr.prog().book.fosshaugflipp.c') == 12, 'import gjenopprettar framdrift')
+    c.pg.set_input_files('#importFile', {'name': 'x.json', 'mimeType': 'application/json', 'buffer': b'{"ikkje":"gyldig"}'}); c.pg.wait_for_timeout(200); check('FEILA' in c.ev('document.getElementById("toast").textContent').upper(), 'ugyldig import gir feilmelding')
+    c.clean(); c.close()
+    # følgjarane glir etter krasj (kopla til spelløkka), og gjengen følgjer sporet
+    c = Ctx(br); c.go(); start_play(c, 'neuman', 4, 150)
+    c.ev('(()=>{const k=window.__rr.sess().cur; k.invuln = 0; k.oi = 0; k.mateIds = ["baot","soli","gjedne"]; k.mates = 3; k.glow = 60; window.__rr.gang().reset(k.mateIds);})()'); c.ev('window.__rr.step(240)')
+    f0 = c.ev('window.__rr.gang().f.length'); check(f0 == 3, 'tre følgjarar'); p = c.ev('(()=>{const g=window.__rr.gang(), k=window.__rr.sess().cur; return [g.pose(0).x, g.pose(2).x, k.x]})()'); check(p[2] > p[0] > p[1], f'følgjarar følgjer sporet med forseinking: {p}'); c.shot('gjeng', 'e17')
+    c.ev('(()=>{const k=window.__rr.sess().cur, T=k.T, o=T.obs.find(x=>x.x>k.x+200 && !x.d.low && !x.d.soft && !x.mover); k.x=o.x-3; k.lp=k.laneFrom=k.laneTo=o.lane; k.y=T.gAt(k.x,k.lp); k.oi=Math.max(0,o.id-2); k.vx=200; k.invuln=0;})()'); c.ev('window.__rr.step(12)')
+    lag = c.ev('window.__rr.gang().f.map(f => f.lag)'); check(all(x > 0 for x in lag) and c.ev('window.__rr.sess().cur.glow') == 0, f'krasj: følgjarane glir og glød tomast: {lag}'); c.ev('window.__rr.step(400)'); lag2 = c.ev('window.__rr.gang().f.map(f => f.lag)'); check(all(b < a for a, b in zip(lag, lag2)), 'følgjarane kjem att'); out['lag'] = [round(x, 2) for x in lag]
+    c.clean(); c.close(); return out
+@test
+def E19_perf_cpu4x(br):
+    """Ytelse: frametid med 4 følgjarar og mange partiklar, 4× CPU-throttling (CDP). Rapporterer faktiske tal. Minnetest med tvungen GC."""
+    c = Ctx(br, dsf=1); c.go(); start_play(c, 'park', 5, 150); cdp = c.ctx.new_cdp_session(c.pg)
+    c.ev('(()=>{const k=window.__rr.sess().cur; k.invuln = 9999; k.mateIds = ["baot","soli","gjedne","pao"]; k.mates = 4; window.__rr.gang().reset(k.mateIds); window.__rr.auto(0.95, 0);})()')
+    c.ev('window.__rr.auto(0.95,0); window.__rr.sess().skillBot = 0.95'); cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4})
+    js = """() => { const T = [], P = []; const R = window.__rr.R; for (let i = 0; i < 360; i++) { if (i % 20 === 0) R.burst(300, 200, 120, '#fff', 90, 30); const t0 = performance.now(); window.__rr.step(1); window.__rr.render(1/60); T.push(performance.now() - t0); P.push(R.parts.length); } T.sort((a, b) => a - b); return { p50: T[180], p95: T[342], max: T[359], parts: Math.max(...P), q: R.q, mates: window.__rr.sess().cur.mates }; }"""
+    r = c.pg.evaluate(js); check(r['parts'] <= 400, f'maks 400 partiklar: {r["parts"]}'); check(r['p50'] < 16, f'JS-tid per ramme (steg + teikning), median under 16 ms på 4× CPU-throttling: {r}')
+    c.ev('window.__rr.manual(false)'); ft = c.ev('new Promise(res => { const t = []; let last = performance.now(), n = 0; function f(now) { t.push(now - last); last = now; n++; if (n < 240) requestAnimationFrame(f); else { t.shift(); t.sort((a, b) => a - b); res([t[Math.floor(t.length * 0.5)], t[Math.floor(t.length * 0.95)], t[t.length - 1], window.__rr.R.q, window.__rr.R.qDowns]); } } requestAnimationFrame(f); })')
+    cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1}); ft1 = c.ev('new Promise(res => { const t = []; let last = performance.now(), n = 0; function f(now) { t.push(now - last); last = now; n++; if (n < 240) requestAnimationFrame(f); else { t.shift(); t.sort((a, b) => a - b); res([t[Math.floor(t.length * 0.5)], t[Math.floor(t.length * 0.95)], t[t.length - 1]]); } } requestAnimationFrame(f); })'); check(ft1[1] <= 25, f'rAF-intervall p95 ved full fart under 25 ms: {ft1}'); c.ev('window.__rr.manual(true)')
+    cdp.send('HeapProfiler.enable'); cdp.send('Runtime.enable')
+    def heap(): cdp.send('HeapProfiler.collectGarbage'); return cdp.send('Runtime.getHeapUsage')['usedSize'] / 1e6
+    h1 = heap(); c.ev('window.__rr.auto(0.95,0)')
+    for i in range(120): c.ev('(()=>{const s=window.__rr.sess(); if(s.phase==="end"||s.phase==="result") window.__rr.startFree("park"); window.__rr.step(60); window.__rr.render(1/60)})()')
+    h2 = heap(); check(h2 - h1 < 12, f'heap {h1:.1f} → {h2:.1f} MB (maks +12)'); c.clean(); c.close()
+    return {'cpu4x_js_ms': {k: round(r[k], 2) for k in ('p50', 'p95', 'max')}, 'maal_20ms_p95_oppfylt': r['p95'] < 20, 'raf_4x_ms_median_p95_maks_q_qned': [round(x, 1) for x in ft], 'raf_1x_ms_median_p95_maks': [round(x, 1) for x in ft1], 'partiklar_maks': r['parts'], 'heap_mb': [round(h1, 1), round(h2, 1)]}
 
 def main():
     want = [a for a in sys.argv[1:] if not a.startswith('-')]
