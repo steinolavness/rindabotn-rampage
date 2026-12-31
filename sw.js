@@ -1,8 +1,8 @@
 // Rindabotn Rampage – service worker: precache av alle filer, cache-først, offline-navigasjon. Relative stiar (GitHub Pages i undermappe).
-const CACHE_VERSION = 'rindabotn-rampage-v2';
+const CACHE_VERSION = 'rindabotn-rampage-v3';
 const PRECACHE = [
   './', './index.html', './manifest.webmanifest',
-  './js/data.js', './js/engine.js', './js/view.js', './js/app.js',
+  './js/data.js', './js/engine.js', './js/view.js', './js/audio.js', './js/app.js',
   './icons/icon-192.png', './icons/icon-512.png',
 ];
 self.addEventListener('install', (e) => {

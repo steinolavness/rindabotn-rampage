@@ -32,7 +32,7 @@ button.px.ramp { background: #ff3b30; color: #fff; box-shadow: 0 .22em 0 #8e1b2e
 #bar { position: absolute; left: 0; right: 0; bottom: 5.2%; display: flex; justify-content: center; gap: .2em; flex-wrap: nowrap; }
 #hudbtns { position: absolute; inset: 0; pointer-events: none; }
 #btnPause { position: absolute; right: 1%; top: 12%; opacity: .85; }
-#btnRamp { position: absolute; right: 2%; bottom: 20%; font-size: 1.25em; min-height: 56px; }
+#btnRampSide { position: absolute; right: 2%; bottom: 20%; font-size: 1.25em; min-height: 56px; }
 #btnSkip { position: absolute; left: 1%; bottom: 3%; }
 .panel { touch-action: pan-y; position: absolute; inset: 3% 4%; background: rgba(11,31,58,.95); border: .28em solid var(--gul); color: var(--sno); padding: 1.1em 1.4em; overflow: auto; text-align: center; box-shadow: 0 0 0 .2em var(--navy); }
 .panel[hidden] { display: none; }
@@ -73,6 +73,29 @@ button.px.ramp { background: #ff3b30; color: #fff; box-shadow: 0 .22em 0 #8e1b2e
 .cols { align-items: start; } .togs { align-content: start; } .togs button.px { min-height: 48px; height: auto; }
 
 @keyframes fadein { from { opacity: 0; } } .panel { animation: fadein .28s ease-out; }
+/* v2: knappestyring (A1) – multitouch, ≥ 56 px, venstrehendt speglar oppsettet */
+#pad { position: absolute; inset: 0; pointer-events: none; --bs: 64px; --bop: .85; }
+#pad[hidden] { display: none; }
+#ui #pad[data-ui] { pointer-events: none; }
+#padL, #padR { position: absolute; bottom: max(6px, env(safe-area-inset-bottom)); display: grid; gap: 8px; pointer-events: none; }
+#padL { left: max(6px, env(safe-area-inset-left)); grid-template-columns: repeat(3, var(--bs)); grid-template-rows: repeat(2, var(--bs)); }
+#padR { right: max(6px, env(safe-area-inset-right)); grid-template-columns: repeat(4, var(--bs)); grid-auto-rows: var(--bs); }
+#pad.lh #padL { left: auto; right: max(6px, env(safe-area-inset-right)); } #pad.lh #padR { right: auto; left: max(6px, env(safe-area-inset-left)); }
+.pb { pointer-events: auto; touch-action: none; min-width: 56px; min-height: 56px; width: var(--bs); height: var(--bs); border-radius: 14px; border: 2px solid var(--navy); background: rgba(255,212,90,var(--bop)); color: var(--navy); font: 800 11px/1.1 ui-monospace, "Cascadia Mono", Consolas, monospace; text-transform: uppercase; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; -webkit-user-select: none; user-select: none; box-shadow: 0 3px 0 rgba(0,0,0,.4); cursor: pointer; }
+.pb[hidden] { display: none !important; }
+.pb.on { transform: translateY(2px); filter: brightness(1.25); outline: 3px solid #fff; }
+.pb.off { opacity: .38; background: repeating-linear-gradient(45deg, rgba(120,130,150,.55) 0 5px, rgba(60,70,90,.55) 5px 10px); color: #dfe7f3; }
+.pb.mv { background: rgba(30,111,168,var(--bop)); color: #fff; font-size: 20px; } .pb.tk { background: rgba(255,255,255,var(--bop)); }
+.pb.wide { grid-column: span 2; width: auto; } .pb.jump { grid-column: 1 / -1; width: auto; height: calc(var(--bs) * 1.25); font-size: 20px; background: rgba(200,55,45,var(--bop)); color: #fff; }
+.pb.ramp { background: rgba(255,59,48,var(--bop)); color: #fff; animation: puls .5s infinite alternate; } .pb.bst { background: rgba(159,232,112,var(--bop)); }
+.pb i { font-style: normal; font-size: 15px; } #padTop { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; } #padTop .pb { flex: 1; width: auto; }
+body.cb .pb.tk { outline: 2px dotted #ff8a1f; } body.cb .pb.ramp { background: rgba(255,138,31,var(--bop)); }
+#rbar { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: center; align-items: center; gap: .6em; background: rgba(11,31,58,.85); color: #ff6bd6; font-weight: 800; padding: .2em; z-index: 4; } #rbar[hidden] { display: none; }
+.jbar { position: relative; width: 11em; height: 1.1em; background: #0b1f3a; border: .1em solid #3a4a66; text-align: left; } .jbar i { display: block; height: 100%; } .jbar b { position: absolute; right: .3em; top: 0; font-size: .9em; }
+.tbl.sm td, .tbl.sm th { font-size: .78em; padding: .05em .4em; } .tbl .lock td { opacity: .45; } .tbl .cm { font-size: .8em; opacity: .9; } .mast { text-align: center; } .quests li { opacity: 1; } .quests .ok { color: #9fe870; }
+.row.slid input { width: 9em; } #gangpic { display: block; margin: .3em auto; width: 100%; max-width: 22em; image-rendering: pixelated; background: #dfeaf6; border: .15em solid var(--navy); }
+body[data-tsize="L"] #ui { font-size: max(14px, calc(var(--u) * 11.5px)); } body[data-tsize="S"] #ui { font-size: max(11px, calc(var(--u) * 8.5px)); }
+#bar { flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -87,14 +110,36 @@ button.px.ramp { background: #ff3b30; color: #fff; box-shadow: 0 .22em 0 #8e1b2e
         <button type="button" class="px sec" data-act="hot">HOT-SEAT</button>
         <button type="button" class="px sec" data-act="scores">TOPPLISTE</button>
         <button type="button" class="px sec" data-act="badges">MERKE</button>
+<button type="button" class="px sec" data-act="book">BOK</button>
         <button type="button" class="px sec" data-act="settings">⚙</button>
       </div>
       <div id="hudbtns">
         <button type="button" class="px sec" id="btnPause" data-ui data-act="pause" aria-label="Pause" hidden>II</button>
-        <button type="button" class="px ramp" id="btnRamp" data-ui data-act="ramp" hidden>RAMPAGE!</button>
+        <button type="button" class="px ramp" id="btnRampSide" data-ui data-act="ramp" hidden>RAMPAGE!</button>
         <button type="button" class="px sec" id="btnSkip" data-ui data-act="skipBonus" hidden>HOPP OVER</button>
       </div>
-      <div id="panel" class="panel" data-ui hidden></div>
+      <div id="pad" data-ui hidden>
+<div id="padL">
+<button type="button" class="pb mv" data-btn="up" aria-label="Rad opp">▲</button>
+<button type="button" class="pb wide" data-btn="tuck" aria-label="Tuck: meir fart, mindre kontroll">TUCK</button>
+<button type="button" class="pb mv" data-btn="down" aria-label="Rad ned">▼</button>
+<button type="button" class="pb mv" data-btn="left" aria-label="Len bakover">◄</button>
+<button type="button" class="pb mv" data-btn="right" aria-label="Len framover">►</button>
+</div>
+<div id="padR">
+<div id="padTop">
+<button type="button" class="pb ramp" id="btnRamp" data-btn="rampage" aria-label="Rampage" hidden>RAMPAGE</button>
+<button type="button" class="pb bst" id="btnBoost" data-btn="boost" aria-label="Boost" hidden>BOOST<i></i></button>
+</div>
+<button type="button" class="pb tk off" data-btn="back" data-trk aria-label="Backflip">BACK<br>FLIP</button>
+<button type="button" class="pb tk off" data-btn="front" data-trk aria-label="Frontflip">FRONT<br>FLIP</button>
+<button type="button" class="pb tk off" data-btn="spin" data-trk aria-label="360">360<i>►</i></button>
+<button type="button" class="pb tk off" data-btn="grab" data-trk aria-label="Grab">GRAB</button>
+<button type="button" class="pb jump" data-btn="jump" aria-label="Hopp">HOPP</button>
+</div>
+</div>
+<div id="rbar" data-ui hidden><span id="rbarT"></span><button type="button" class="px sec" data-act="replayEnd">LUKK</button></div>
+<div id="panel" class="panel" data-ui hidden></div>
       <div id="toast" hidden></div>
     </div>
   </div>

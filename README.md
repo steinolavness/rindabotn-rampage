@@ -1,77 +1,70 @@
-# Rindabotn Rampage 🎿
-### Sogndal på ski, utan brems
+## Rindabotn Rampage 🎿 – v2 «Gjengen på Rindabotn»
 
-Du er ein skibums på ei galskapsøkt i Sogndal Skisenter Hodlekve og fjella rundt. Du køyrer bakkane, tek heisen, går opp til Kambafjellet og Blåfjellet, brenn ned gjennom skogen og endar på ei vill pulkferd. Alt er pikselkunst, chiptune og arkade-kjensle, men spelt på mobilen i landskap.
+#### Sogndal på ski, utan brems
 
-▶️ **Spel no:** [https://steinolavness.github.io/rindabotn-rampage/](https://steinolavness.github.io/rindabotn-rampage/) *(bytt ut med di eiga adresse etter publisering)*
-Det fungerer utan nett, utan konto og utan reklame. Legg det til på startskjermen i Chrome for å få det som ei eiga app.
+Du er ein skibums på ei galskapsøkt i Sogndal Skisenter Hodlekve og fjella rundt. Du køyrer bakkane, grindar rails, tek Big Jump, kastar deg ned Bomb Hill og samlar ein gjeng som heng seg på. Alt er pikselkunst, chiptune og arkade-kjensle, spelt på mobilen i landskap.
 
-> **Spel, ikkje turplanlegging. Sjekk varsom.no før ekte fjellturar.**
+▶️ **Spel no:** `https://BRUKAR.github.io/REPO/` _(bytt ut med di eiga adresse etter publisering)_. Det fungerer utan nett, utan konto og utan reklame. Legg det til på startskjermen i Chrome for å få det som ei eiga app.
 
----
+**Spel, ikkje turplanlegging. Sjekk varsom.no før ekte fjellturar.**
 
-## Slik spelar du
-Ha telefonen på sida. Éin «Sogndalsrunde» tek ca. 7–10 minutt, og dei fleste strekka er 30–75 sekund (motbakke, heis og bonusrundar er kortare).
+### Kontrollar (nytt standardoppsett: knappar)
 
-| Du vil … | Gjer slik |
-|---|---|
-| **Gå fort** | Hald **venstre halvdel** (tuck: meir fart, mindre kontroll). Slepp for å stå oppreist. |
-| **Skifte rad** | Sveip **opp eller ned** på venstre halvdel. Det er tre rader, og kvar port har minst éi trygg rad. |
-| **Hoppe** | Trykk på **høgre halvdel** (trykk rett før ei hopp-leppe for ein «pop» med ekstra poeng). |
-| **Triks** | I lufta: **sveip** på høgre halvdel. Hald venstre samstundes for «grab»-triks. To sveip på rad gir lengre triks. |
-| **Motbakke** | **Tapp venstre–høgre–venstre** i takt. Perfekt rytme tek omtrent 5 sekund. Stopp, og du sleng tilbake. |
-| **Rampage** | Når måleren er full: tapp **begge sider samstundes to gongar**, eller trykk den raude knappen. |
-| **Pause** | Knappen øvst til høgre. Spelet pausar òg av seg sjølv om du forlèt sida. |
+Ha telefonen på sida. Alle knappar er minst 56 px og styrte med multitouch, så du kan halde fleire samstundes.
 
-Tastatur (til testing): piltaster og mellomrom (hopp), **Shift** eller **G** held tuck, **R** gir Rampage, **Esc** pausar.
-**Éin-knapps-modus** (Innstillingar → tilgjenge): rad blir vald automatisk, trykk gir hopp og hald gir tuck.
+| Side | Knapp | Gjer |
+|---|---|---|
+| Venstre | **▲ / ▼** | Byt rad på bakken (og på skinner og i sidevegger) |
+| Venstre | **◄ / ►** | Len bakover/framover i lufta (landingsvinkel) og hald balansen på rails |
+| Venstre | **TUCK** (hald) | Meir fart, mindre kontroll |
+| Høgre | **HOPP** | Trykk = pop. Hald for meir pop på lepper. |
+| Høgre | **BACKFLIP · FRONTFLIP · 360 · GRAB** | Triks. Aktive i lufta (og GRAB på rail). 360 går i retninga du sist styrde. |
+| Høgre | **RAMPAGE** / **BOOST** | Dukkar opp når måleren er full / du har lagra ein boost |
 
-## Kva du gjer
-- **Energi, ikkje liv.** Krasj kostar energi og tid. Er energien tom, kjem **FORTSETT?** med nedteljing frå 10. Du kan fortsetje tre gonger per runde, og kvar gong kostar poeng.
-- **Sjekkpunkt** gir ekstra tid og ei **CHECKPOINT!**-melding. Kjem du i mål med tid til overs, får du bonus.
-- **Kombo og multiplikator (×1 til ×8).** Triks, nærpassering, perfekt landing, pudder og ei ubroten kjede byggjer multiplikatoren. Krasj nullstiller han.
-- **Rampage-måler.** Risikable triks, nærpasseringar og kombo fyller måleren. Full måler gir ca. 8 sekund med fartsboost, trygg køyring mot småhinder, dobbel poengsum og raskare musikk.
-- **Samleobjekt:** 🍫 **Kvikklunsj** (energi), 😎 **solskinsbrillar** (kort uovervinnelegheit), 🕯️ **vokssmørjing** (fart i 6 s), 🫖 **termos** (fyller Rampage-måleren) og sjeldan ein **gullstav** (stor poengbonus).
-- **Karakter** for kvart strekk og for heile runden: D, C, B, A, S og **S+** (gull, feilfritt og under måltid).
-- **Rival.** På kvart strekk køyrer ein AI-skibums som kommenterer på dialekt. Slå han for bonus.
+Du kan halde **GRAB** medan du trykker ein rotasjon, stable maks tre triks, og trykke 360 to gonger for 720. Under **Innstillingar** kan du byte til **Klassisk** (v1: halvdelar og sveip) eller **Éin-knapp** (tilgjenge), slå på **venstrehendt** (speglar oppsettet), velje knappestorleik S/M/L og gjennomsikt.
+Tastatur (til testing): piltaster/WASD, **Space** = hopp, **J/K/L/I** = backflip/frontflip/360/grab, **R** = Rampage, **B** = boost, **Shift** = tuck.
 
-## Sogndalsrunden
-1. **Holentrekket-bakken** – oppvarming ved parkeringa i Rindabotn.
-2. **Heis** – ein rolig tur opp, heilt av seg sjølv.
-3. **Neumantrekket** – hopp, heistårn og eitt stort hopp.
-4. **Tårnhopp** *(bonusrunde)* – hopp over heistårna i takt.
-5. **Kalvavatni** – frosen flate, kvitt lys og vind.
-6. **Kvikklunsj-jakt** *(bonusrunde)* – plukk fjellmat langs sporet.
-7. **Motbakke:** Vardafjellet → Kambafjellet → skaret (sikksakk) → **Blåfjellet** (1 397 moh, toppvarden).
-8. **Offpiste – du vel linje:** Stilledalen mot **Hodlekveskogen** (tett bjørkeskog) *eller* **Gunvordalen-linja** (bratt og full av stup). Pudder bremsar, men gir poeng og snarvegar.
-9. **Pudderfangst** *(bonusrunde)* – fang bokstavane R-A-M-P-A-G-E.
-10. **Hodlekve-løypa** – **trakkemaskina** kjem bakfrå. Ho tek deg ikkje igjen om du held tempoet. Skjer det, er det slapstick, ikkje fare.
-11. **Skibuss** – ein tur med dialektpjatt frå passasjerane.
-12. **Rødekorspulken** – finalen: kort, rask og vill ned på pulk. Kom heilskinna ned.
+### Triks og landing
+- Eit triks må vere ferdig **før** du landar. Landar du midt i rotasjonen, blir det ein «bail» (litt tap, aldri død) eller halv poengsum om du var nesten ferdig.
+- Lufttidsmålaren viser kor mange triks som rekk å bli ferdige. Landingsguiden (kryss på bakken) hjelper deg på Turist og Lokal.
+- Poeng belønner **variasjon**: same triks igjen gir fallande poeng, nye triks i same hopp gir bonus.
+- Nye triks (540, 720, cork, grab-variantar og rail-triks) blir låste opp etter kvart. **Triksboka** viser rekord og meistringsnivå (bronse, sølv, gull).
 
-Etter runde ein opnar **løypekartet**, og du kan velje kva som helst av delane og køyre fri økt. Spelet blir vanskelegare for kvar omgang: raskare terreng, tettare hinder, strengare rytme, sterkare rival og hardare vêr.
+### Rails
+Pop på ei skinne ved å treffe rada i rett høgd. Hald balansen med ◄/►, få poeng per sekund og «perfekt balanse»-streak, gjer GRAB-triks på skinna, og pop av med HOPP. Det finst seks typar: rett, ned-rail, kinka, boks, gjerde-rail og bjørkestamme. **Alle rails er valfrie** – rada ved sidan av er alltid trygg.
 
-## Meir å finne på
-- **Dagleg utfordring:** same løype for alle den dagen, eigen toppliste og **Sogndalsmerke** (bronse, sølv og gull) når du speler fleire dagar på rad.
-- **Hot-seat for 2–4:** same frø, send telefonen rundt og sjå kven som vinn.
-- **Toppliste** med tre bokstavar (arkade-stil) for kvart strekk og totalt. Slår du ein rekord, kjem **NY REKORD!**
-- **Spøkelse:** konkurrer mot di beste økt. Slå det av og på i innstillingane.
-- **30 merke** (til dømes «Fyrste opp på Blåfjellet», «Reint i Hodlekveskogen» og «Rampage utan krasj»), **15 triks** (nokre må låsast opp) og ny kledning og nytt utstyr.
-- **Selfie som ansikt.** Vel eit bilete i Innstillingar. Det blir lagra **berre på eininga di** og blir aldri lasta opp.
-- **Poengkort:** lag eit ferdig bilete med namn, poeng, karakter og dato, og del det eller lagre det.
-- **Hemmelegheiter:** ei gamal kode frå arkade-tida, skjulte uttrykk i skogen og ein kjapp gjest frå Fjøraflyg over Kalvavatni. Ingen hint, men nokre replikkar er ikkje så tilfeldige som dei ser ut til.
-- **CRT-filter** (scanlines) som du kan slå av.
+### Hopp
+Kicker, table, **Big Jump** (kamera zoomar ut), step-up og step-down, **gap**, hip, rollers (pump med rett timing), dobbelthopp, drop og sidevegg, og eit trakkemaskin-hopp. Er du for treg, «casar» du med liten straff. Fartspilar før hoppet viser minstefart.
 
-## Språket
-Kommentatorar, rivalar og passasjerar snakkar ei blanding av sogndalsmål og nynorsk: *«Stao no pao!»*, *«Kelais gjekk det, då?»*, *«Tjo-hei, hælane i taket!»*. Uttrykka er henta frå opne kjelder (sjå `research/uttrykk.md`), og dei som ikkje kan setjast kjelde på, er merkte *usikker* der. **Lista bør lesast gjennom av ein lokalkjend** før du deler spelet vidare.
+### Nye strekk
+- **Slopestyle-parken** – rails, hopp og rytme. Etter målgang gir **dommarane** eit kort: Amplitude, Vanskegrad, Utføring, Variasjon og Flyt.
+- **Bomb Hill** – bratt og rask. Hald nerva og hald fart over grensa i 10 s for bomb-sone-bonus.
+- **Gunnerun** – drops, bratte sider og tettare skog. Vel trygg line rundt eller risiko rett ned.
+- **Hodlekveskogen** er tettare og har bjørkestammer å grinde på.
 
-## Om spelet
-Alt er laga i kode: grafikk, lyd og musikk. Spelet brukar ingen namn, grafikk, lyd eller kode frå andre spel, og ingen eksterne fontar, bilete eller tenester. Stader og turmål er *stiliserte* og ikkje fotorealistiske. Namn og fakta er sjekka mot opne kjelder (`research/elementtabell.md`). **Rødekorspulken er ei tolking** og er merkt *usikker* der.
+### Boost
+Kvikklunsj, solskinsbrillar, vokssmørjing, termos og gullstav, pluss ti nye: fartsfelt, turbo-voks, dunjakke, tidsklokke, ×2-stav, kvikklunsj-magnet, kaffikopp (slow-motion), luftpute, kompis-ropar og mini-Rampage. Maks tre er aktive samstundes. Éin boost kan lagrast og brukast med BOOST-knappen.
 
-## Lisens og forbehald
+### Gjengen
+Gjer kule triks (big air, kombo, lange grinds, perfekte landingar), så fyller **gjengglød**-måleren seg, og kompisar hengjer seg på ved store hopp og rails (opptil fire). Dei følgjer sporet ditt med litt forseinking, påverkar ikkje fysikken din, og gir **+50 % × multiplikator per kompis**. Krasjar du, glir dei litt frå deg og kjem att. Full gjeng og full måler gir **Gjeng-Rampage**. Kompisane snakkar (Prat: Full/Lite/Av i Innstillingar) og har kvar sin chiptune-stemme.
 
-Koden er lisensiert under [MIT-lisensen](LICENSE). Spelet er bygt av KI ut frå eit samla prompt og testa som beskrive i `RAPPORT.md`.
+### Meir å finne på
+- **Vanskegrad:** Turist, Lokal, Bumsar. **Oppdrag:** tre per strekk, med kosmetikk som belønning. **Replay** av beste triks etter strekket. **Ordsamling**, **statistikk** og **eksport/import** av framdrift (liten JSON-fil, ingen konto).
+- Dagleg utfordring, hot-seat for 2–4, toppliste, spøkelse, 58 merke, poengkort, løypekart og selfie som ansikt (berre lokalt).
+- **Hemmelegheiter:** ei gamal kode frå arkade-tida, skjulte uttrykk i skogen og ein kjapp gjest frå Fjøraflyg. Ingen hint.
+- Tilgjenge: høgre-/venstrehendt, tekststorleik, mindre blinking, fargeblind-palett, tydelege knappeetikettar. Spelet pausar i portrett.
 
-Rindabotn Rampage er eit uavhengig hobbyprosjekt og **er ikkje knytt til Sogndal Skisenter, Sogndal Fotball eller andre nemnde organisasjonar**. Namn og uttrykk brukast som lokalt særpreg, med kjelder i `research/`. Alle figurar, lydar og grafikk er laga i kode. Spelet sender ikkje data ut av eininga, og eit eventuelt selfie blir berre lagra lokalt.
+### Språket
+Kommentatorar, rivalar, kompisar og passasjerar snakkar ei blanding av sogndalsmål og nynorsk: _«Stao no pao!»_, _«Kelais gjekk det, då?»_. Uttrykka er henta frå opne kjelder (sjå research/uttrykk.md). **Dei fleste nye replikkane er oppdikta (`forslag`), og lista bør lesast gjennom av ein lokalkjend** før du deler spelet vidare.
 
-*Spel, ikkje turplanlegging. Sjekk varsom.no før ekte fjellturar.*
+### Om spelet
+Alt er laga i kode: grafikk, lyd og musikk. Spelet brukar ingen namn, grafikk, lyd eller kode frå andre spel, og ingen eksterne fontar, bilete eller tenester. Stader og turmål er _stiliserte_. **Slopestyle-parken, Bomb Hill, Gunnerun, kompisane og alle rails er fiksjon** og er merkte «usikker/stilisert» i research/elementtabell.md. **Rødekorspulken er ei tolking.**
+
+### Lagring
+Framdrift blir lagra lokalt (`rr2:`). Er du oppgradert frå v1, blir framdrift, toppliste, merke og selfie flytta automatisk frå `rr1:` (spøkelsa blir ikkje flytta, fordi terrenget er endra). Spelet sender ingen data ut av eininga.
+
+### Lisens og forbehald
+Koden er lisensiert under [MIT-lisensen](LICENSE) (Stein Olav Ness, 2026). Spelet er bygt med KI-hjelp og testa som beskrive i RAPPORT.md.
+Rindabotn Rampage er eit uavhengig hobbyprosjekt og **er ikkje knytt til Sogndal Skisenter, Sogndal Fotball eller andre nemnde organisasjonar**.
+
+_Spel, ikkje turplanlegging. Sjekk varsom.no før ekte fjellturar._

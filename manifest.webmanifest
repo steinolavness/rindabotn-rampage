@@ -1,7 +1,7 @@
 {
-  "name": "Rindabotn Rampage – Sogndal på ski, utan brems",
-  "short_name": "Rindabotn Rampage",
-  "description": "Ski-arkadespel med sogndalsfarge. Spel offline.",
+  "name": "Rindabotn Rampage",
+  "short_name": "Rampage",
+  "description": "Sogndal på ski, utan brems. Arkadespel med sogndalsfarge. Spel offline.",
   "lang": "nn",
   "start_url": "./",
   "scope": "./",
