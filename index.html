@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="nn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b1f3a">
+<meta name="description" content="Rindabotn Rampage – Sogndal på ski, utan brems. Eit ski-arkadespel med sogndalsfarge. Spel offline.">
+<title>Rindabotn Rampage</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root { --u: 1; --navy: #0b1f3a; --gul: #ffd45a; --raud: #c8372d; --sno: #f4f8fb; --blaa: #1e6fa8; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: #05080f; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+#wrap { position: fixed; inset: 0; display: grid; place-items: center; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#stage { position: relative; width: min(100vw, 177.7778vh); aspect-ratio: 16 / 9; background: #000; overflow: hidden; font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; text-transform: uppercase; letter-spacing: .04em; color: var(--sno); }
+#spel { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; display: block; }
+#crtfx { position: absolute; inset: 0; pointer-events: none; display: none; }
+#stage.crt #crtfx { display: block; background: repeating-linear-gradient(0deg, rgba(0,0,0,.20) 0 1px, rgba(0,0,0,0) 1px 3px), radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,.5) 100%); border-radius: 3% / 5%; box-shadow: inset 0 0 calc(var(--u) * 30px) rgba(0,0,0,.65); }
+#ui { position: absolute; inset: 0; font-size: max(12px, calc(var(--u) * 9.5px)); pointer-events: none; }
+#ui [data-ui] { pointer-events: auto; }
+button.px, label.px { font: inherit; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--navy); background: var(--gul); border: 0; padding: .45em .8em; min-height: 48px; min-width: 48px; margin: .3em; box-shadow: 0 .22em 0 #c9962b, 0 0 0 .16em var(--navy); cursor: pointer; touch-action: manipulation; }
+button.px.sec, label.px.sec { background: var(--sno); box-shadow: 0 .22em 0 #9fb7d6, 0 0 0 .16em var(--navy); }
+button.px:active { transform: translateY(.15em); box-shadow: 0 .07em 0 #c9962b, 0 0 0 .16em var(--navy); }
+button.px:disabled { opacity: .35; cursor: default; }
+button.px:focus-visible { outline: .2em solid #fff; outline-offset: .15em; }
+button.px.ramp { background: #ff3b30; color: #fff; box-shadow: 0 .22em 0 #8e1b2e, 0 0 0 .16em var(--navy); animation: puls .5s infinite alternate; }
+@keyframes puls { to { transform: scale(1.08); } }
+.reduce button.px.ramp { animation: none; }
+#bar { position: absolute; left: 0; right: 0; bottom: 5.2%; display: flex; justify-content: center; gap: .2em; flex-wrap: nowrap; }
+#hudbtns { position: absolute; inset: 0; pointer-events: none; }
+#btnPause { position: absolute; right: 1%; top: 12%; opacity: .85; }
+#btnRamp { position: absolute; right: 2%; bottom: 20%; font-size: 1.25em; min-height: 56px; }
+#btnSkip { position: absolute; left: 1%; bottom: 3%; }
+.panel { touch-action: pan-y; position: absolute; inset: 3% 4%; background: rgba(11,31,58,.95); border: .28em solid var(--gul); color: var(--sno); padding: 1.1em 1.4em; overflow: auto; text-align: center; box-shadow: 0 0 0 .2em var(--navy); }
+.panel[hidden] { display: none; }
+.panel h2 { margin: .1em 0 .5em; color: var(--gul); font-size: 1.9em; text-shadow: .1em .1em 0 #000; }
+.panel h3 { margin: .6em 0 .3em; color: #9fe8ff; font-size: 1.1em; }
+.panel p { margin: .4em 0; line-height: 1.35; }
+.note { opacity: .8; font-size: .85em; }
+.warn { color: #ff6b5a; font-weight: 800; } .newrec { color: var(--gul); font-size: 1.6em; font-weight: 900; animation: blink .5s steps(2) infinite; } .reduce .newrec { animation: none; }
+.badge { color: #9fe870; font-weight: 800; }
+@keyframes blink { 50% { opacity: .25; } }
+.foot { margin-top: .8em; } .row { display: flex; justify-content: space-between; align-items: center; gap: .8em; padding: .15em 0; border-bottom: 1px dashed rgba(255,255,255,.15); text-align: left; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2em; text-align: left; } .cols3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1em; text-align: left; }
+.list { list-style: none; padding: 0; margin: 0; font-size: .88em; } .list li { padding: .25em .4em; opacity: .5; border-left: .25em solid transparent; } .list li.got { opacity: 1; border-color: var(--gul); } .list.sm li { padding: .1em .4em; }
+.tbl { margin: .4em auto; border-collapse: collapse; min-width: 50%; } .tbl td, .tbl th { padding: .2em .7em; text-align: left; } .tbl .r { text-align: right; } .tbl tr:nth-child(odd) td { background: rgba(255,255,255,.06); }
+.tabs { display: flex; flex-wrap: wrap; justify-content: center; }
+.gradebox { display: flex; align-items: center; justify-content: center; gap: 1.2em; } .grade { font-size: 4.2em; font-weight: 900; padding: 0 .35em; background: #fff; color: var(--navy); box-shadow: .12em .12em 0 #000; line-height: 1.1; }
+.gS, .gSp, .ggold { background: var(--gul); } .gA { background: #9fe870; } .gB { background: #9fe8ff; } .gC { background: #fff; } .gD { background: #ff8a7a; }
+.medal { font-size: 2em; color: var(--gul); letter-spacing: .1em; }
+.bignum { font-size: 5em; font-weight: 900; color: #fff; text-shadow: .08em .08em 0 var(--raud); }
+.ini { display: flex; justify-content: center; gap: 1.2em; } .ini .col { display: flex; flex-direction: column; align-items: center; } .let { font-size: 3.4em; font-weight: 900; background: #fff; color: var(--navy); padding: 0 .35em; }
+.map { position: relative; height: 62%; min-height: 12em; background: linear-gradient(#7fb7e6, #f4f8fb 60%, #dce8f6); border: .2em solid var(--navy); margin: .4em 0; } .map svg { position: absolute; inset: 0; width: 100%; height: 100%; } .map line { stroke: #0b1f3a; stroke-width: .6; stroke-dasharray: 1.6 1.2; vector-effect: non-scaling-stroke; stroke-width: 2px; }
+.node { position: absolute; transform: translate(-50%, -50%); background: none; border: 0; color: var(--navy); font: inherit; font-weight: 800; min-width: 48px; min-height: 48px; cursor: pointer; padding: 0; text-align: center; touch-action: manipulation; }
+.node i { display: block; width: 1.6em; height: 1.6em; margin: 0 auto; background: var(--raud); box-shadow: 0 0 0 .18em var(--navy); } .node.lift i, .node.bus i { background: var(--blaa); border-radius: 50%; } .node.climb i { background: #5b6670; clip-path: polygon(50% 0, 100% 100%, 0 100%); box-shadow: none; } .node.bonus i { background: var(--gul); transform: rotate(45deg); }
+.node span { display: block; font-size: .72em; background: rgba(255,255,255,.85); padding: 0 .3em; margin-top: .15em; white-space: nowrap; } .node em { display: block; font-style: normal; color: #c9962b; font-size: .75em; } .node.lock { opacity: .45; } .node:focus-visible i { outline: .2em solid #000; }
+.filebtn { display: inline-block; line-height: 1.3; }
+.contbox .bignum { font-size: 8em; line-height: 1; } #toast { position: absolute; left: 50%; top: 10%; transform: translateX(-50%); background: var(--navy); border: .2em solid var(--gul); padding: .4em .9em; font-weight: 800; pointer-events: none; z-index: 5; } #toast[hidden] { display: none; }
+.sw { min-width: 48px; width: 48px; padding: 0; } .sw.on { outline: .22em solid #fff; }
+#snu { position: fixed; inset: 0; background: #0b1f3a; color: #fff; display: none; flex-direction: column; align-items: center; justify-content: center; font: 800 24px ui-monospace, monospace; z-index: 9; } #snu b { font-size: 64px; color: var(--gul); }
+@media (orientation: portrait) { #snu { display: flex; } }
+#oppdater { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 10; background: #fff; color: var(--navy); padding: .3em .6em; font: 800 14px ui-monospace, monospace; display: flex; align-items: center; gap: .6em; } #oppdater[hidden] { display: none; }
+@media (max-height: 420px) { button.px { margin: .15em; padding: .3em .6em; } .panel { padding: .6em 1em; } .panel h2 { font-size: 1.5em; margin-bottom: .3em; } }
+
+.togs { display: grid; grid-template-columns: 1fr 1fr; gap: .1em .3em; } .togs button.px { margin: .15em 0; text-align: left; display: flex; justify-content: space-between; gap: .5em; } .togs button.px b { font-weight: 900; }
+.panel .cols > div:first-child .row:last-child { border-bottom: 0; }
+@media (max-height: 420px) { .panel { inset: 2% 3%; } .panel h2 { font-size: 1.35em; } .panel p { margin: .2em 0; } .row { padding: 0; } .tbl td, .tbl th { padding: .1em .5em; } .grade { font-size: 3em; } .bignum { font-size: 3.2em; } .contbox .bignum { font-size: 5em; } .foot { margin-top: .3em; } }
+.foot { position: sticky; bottom: -1px; background: linear-gradient(rgba(11,31,58,0), rgba(11,31,58,.96) 28%); padding-top: .4em; }
+ .panel .list.big { columns: 2; column-gap: 1em; }
+.cols { align-items: start; } .togs { align-content: start; } .togs button.px { min-height: 48px; height: auto; }
+
+@keyframes fadein { from { opacity: 0; } } .panel { animation: fadein .28s ease-out; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage" class="crt">
+    <canvas id="spel" width="640" height="360" aria-label="Spelflate: Rindabotn Rampage"></canvas>
+    <div id="crtfx"></div>
+    <div id="ui">
+      <div id="bar" data-ui>
+        <button type="button" class="px" data-act="map">KART</button>
+        <button type="button" class="px sec" data-act="daily">DAGLEG</button>
+        <button type="button" class="px sec" data-act="hot">HOT-SEAT</button>
+        <button type="button" class="px sec" data-act="scores">TOPPLISTE</button>
+        <button type="button" class="px sec" data-act="badges">MERKE</button>
+        <button type="button" class="px sec" data-act="settings">⚙</button>
+      </div>
+      <div id="hudbtns">
+        <button type="button" class="px sec" id="btnPause" data-ui data-act="pause" aria-label="Pause" hidden>II</button>
+        <button type="button" class="px ramp" id="btnRamp" data-ui data-act="ramp" hidden>RAMPAGE!</button>
+        <button type="button" class="px sec" id="btnSkip" data-ui data-act="skipBonus" hidden>HOPP OVER</button>
+      </div>
+      <div id="panel" class="panel" data-ui hidden></div>
+      <div id="toast" hidden></div>
+    </div>
+  </div>
+</div>
+<div id="snu"><b>⟳</b><span>SNU TELEFONEN</span></div>
+<div id="oppdater" hidden><span>Ny versjon er klar</span> <button type="button" class="px" id="btnReload">START PÅ NYTT</button></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

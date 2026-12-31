@@ -1,0 +1,16 @@
+{
+  "name": "Rindabotn Rampage – Sogndal på ski, utan brems",
+  "short_name": "Rindabotn Rampage",
+  "description": "Ski-arkadespel med sogndalsfarge. Spel offline.",
+  "lang": "nn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b1f3a",
+  "theme_color": "#0b1f3a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
