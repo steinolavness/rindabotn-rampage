@@ -4,11 +4,11 @@
 
 Du er ein skibums på ei galskapsøkt i Sogndal Skisenter Hodlekve og fjella rundt. Du køyrer bakkane, grindar rails, tek Big Jump, kastar deg ned Bomb Hill og samlar ein gjeng som heng seg på. Alt er pikselkunst, chiptune og arkade-kjensle, spelt på mobilen i landskap.
 
-▶️ **Spel no:** `[https://steinolavness.github.io/rindabotn-rampage](https://steinolavness.github.io/rindabotn-rampage/)` _(bytt ut med di eiga adresse etter publisering)_. Det fungerer utan nett, utan konto og utan reklame. Legg det til på startskjermen i Chrome for å få det som ei eiga app.
+▶️ **Spel no:** `https:/steinolavness.github.io/rindabotn-rampage/` _(bytt ut med di eiga adresse etter publisering)_. Det fungerer utan nett, utan konto og utan reklame. Legg det til på startskjermen i Chrome for å få det som ei eiga app.
 
 **Spel, ikkje turplanlegging. Sjekk varsom.no før ekte fjellturar.**
 
-### Kontrollar (v2.1: ingen HOPP-knapp)
+### Kontrollar på telefon (v2.1: ingen HOPP-knapp)
 
 Ha telefonen på sida. Alle knappar er minst 56 CSS-px og styrte med multitouch, så du kan halde fleire samstundes. På smale skjermar ligg knappane over spelflata (løparen og hindra du skal nå er alltid frie for knappar); på breie skjermar (store sidefelt) ligg dei utanfor spelflata.
 
@@ -26,7 +26,38 @@ Ha telefonen på sida. Alle knappar er minst 56 CSS-px og styrte med multitouch,
 - **Pulk:** kva som helst av dei fire knappane gir hopp.
 - Du kan halde **GRAB** medan du trykker ein rotasjon, stable maks tre triks, og trykke 360 to gonger for 720. Triksknappane er framheva med gul glød medan du er i lufta eller på rail.
 - Under **Innstillingar** (faner: Kontroll, Grafikk, Lyd, Tilgjenge, Data) kan du byte til **Klassisk** eller **Éin-knapp**, velje **TUCK-side** (høgre/venstre), slå på **venstrehendt** (speglar heile oppsettet inkl. TUCK), velje knappestorleik S/M/L (standard M; på låge skjermar blir den største storleiken som passar vald automatisk, aldri under 56 px) og gjennomsikt.
-- Tastatur (til testing): piltaster/WASD, **Space** = hopp, **J/K/L/I** = backflip/frontflip/360/grab, **R** = Rampage, **B** = boost, **Shift** = tuck.
+
+### Kontrollar på PC (tastatur)
+
+Opne spelet i Chrome, Edge eller Firefox, klikk éin gong på spelflata (så tastaturet får fokus) og trykk **Enter** eller **Space** for å starte. Tastane følgjer fysisk plassering på tastaturet (også på norsk oppsett). Dei same handlingane som på telefon gjeld, så pop, trikslogikk og rails fungerer likt.
+
+| Handling | Tast(ar) | Merknad |
+|---|---|---|
+| **Rad opp / ned** | **↑ / ↓** eller **W / S** | ↑ = fjernare rad, ↓ = nærare rad. Gjeld òg på skinner og i sidevegger. |
+| **Len bakover / framover** | **← / →** eller **A / D** | Landingsvinkel i lufta og balanse på rail. Sist trykte retning styrer 360. |
+| **Hopp (pop)** | **Space** | Same som å trykke ein triksknapp på bakken, men utan trick. |
+| **Backflip** | **J** | På bakken: pop + backflip. I lufta: backflip. På rail: pop av med flippen køa. |
+| **Frontflip** | **K** | Som J, men frontflip. |
+| **360** | **L** | Held du **←** eller **→** når du trykker, går rotasjonen i den retninga. Trykk to gonger for 720. På rail: rail-spin. |
+| **Grab** | **I** | På bakken: berre hopp med grab. I lufta: hald for grab. På rail: rail-trick. |
+| **Tuck** | **Shift** (venstre eller høgre) | Hald nede på bakken for meir fart og mindre kontroll. |
+| **Rampage** | **R** | Når Rampage-måleren er full. |
+| **Boost** | **B** | Brukar den lagra boosten. |
+| **Pause** | **Esc** eller **P** | Same tast set i gang att. Pausepanelet har snarvegar for CRT, Prat, Musikk, TUCK-side og Radlinjer. |
+
+Andre tastar:
+- **Enter / Space:** start frå tittelskjermen, gå vidare frå resultatet og fortsett etter «Tomt for energi». **C** fortset òg.
+- **1 / 2:** vel forgreining på rutevalet når spelet spør.
+- **Motbakke:** trykk **← / A** eller **→ / D** i takt med merket.
+- **Bonusrundar:** **Space** hoppar, **↑ / ↓** (eller **W / S**) byter rad.
+- **Heis og skibuss:** trykk ein tast for å hoppe over (berre etter at du har sett dei éin gong).
+- **Namn på topplista:** skriv tre bokstavar, **Enter** stadfestar, **← / →** flyttar markøren.
+
+Tips for PC:
+- Du kan halde fleire tastar samstundes, til dømes **Shift + ↑** (tuck og radbyte) eller **L + →** (360 mot høgre). Eit tastatur med «ghosting» kan hoppe over nokre kombinasjonar; då hjelper det å bruke **WASD** i staden for piltastane.
+- Dei store skjermknappane blir framleis vist på PC. Du treng ikkje bruke dei. Vel du **Innstillingar → Kontroll → Klassisk** eller **Éin-knapp**, forsvinn dei, men då gjeld den eldre mappinga: tastane J/K/L/I gir triks berre i lufta, og **Space** er den einaste hoppe-tasten på bakken. (Dette er lese frå koden og ikkje spesielt testa på PC.)
+- Trykk **F11** for fullskjerm; spelet fyller flata og held 16:9.
+- Spelet pausar av seg sjølv om du byter fane eller klikkar bort frå vindauget.
 
 ### Lesbarheit (v2.1)
 - **Stor løpar:** kameraet zoomar inn rundt løparen (ca. 1,6× ved låg fart, ned mot 1,15× ved full fart), og løparen er teikna om med kontur, skugge og tydelege ski og stavar. **Skia følgjer kroppen** i flippar, 360, cork, grab, bail og på rails.
@@ -43,7 +74,7 @@ Ha telefonen på sida. Alle knappar er minst 56 CSS-px og styrte med multitouch,
 - Nye triks (540, 720, cork, grab-variantar og rail-triks) blir låste opp etter kvart. **Triksboka** viser rekord og meistringsnivå (bronse, sølv, gull).
 
 ### Rails
-Pop på ei skinne ved å treffe rada i rett høgd. Hald balansen med ◄/►, få poeng per sekund og «perfekt balanse»-streak, gjer GRAB-triks på skinna, og pop av med ▲ (utan trick) eller BACK/FRONT (med flipp). Det finst seks typar: rett, ned-rail, kinka, boks, gjerde-rail og bjørkestamme. **Alle rails er valfrie** – rada ved sidan av er alltid trygg.
+Pop på ei skinne ved å treffe rada i rett høgd. Hald balansen med ◄/►, få poeng per sekund og «perfekt balanse»-streak, gjer GRAB-triks på skinna, og pop av med ▲/W (utan trick) eller BACK/FRONT (med flipp). Det finst seks typar: rett, ned-rail, kinka, boks, gjerde-rail og bjørkestamme. **Alle rails er valfrie** – rada ved sidan av er alltid trygg.
 
 ### Hopp
 Kicker, table, **Big Jump** (kamera zoomar ut), step-up og step-down, **gap**, hip, rollers (pump med rett timing), dobbelthopp, drop og sidevegg, og eit trakkemaskin-hopp. Er du for treg, «casar» du med liten straff. Fartspilar før hoppet viser minstefart.
