@@ -1,1 +1,1 @@
-{"type":"module","name":"rindabotn-rampage","version":"2.0.0","private":true,"scripts":{"test":"node --test tests/unit.test.js","sim":"node tests/sim.mjs","e2e":"python tests/e2e.py"}}
+{"type":"module","name":"rindabotn-rampage","version":"2.1.0","private":true,"scripts":{"test":"node --test tests/unit.test.js","sim":"node tests/sim.mjs","e2e":"python tests/e2e.py"}}

@@ -18,7 +18,7 @@ html, body { margin: 0; height: 100%; background: #05080f; overflow: hidden; tou
 #stage { position: relative; width: min(100vw, 177.7778vh); aspect-ratio: 16 / 9; background: #000; overflow: hidden; font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; text-transform: uppercase; letter-spacing: .04em; color: var(--sno); }
 #spel { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; display: block; }
 #crtfx { position: absolute; inset: 0; pointer-events: none; display: none; }
-#stage.crt #crtfx { display: block; background: repeating-linear-gradient(0deg, rgba(0,0,0,.20) 0 1px, rgba(0,0,0,0) 1px 3px), radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,.5) 100%); border-radius: 3% / 5%; box-shadow: inset 0 0 calc(var(--u) * 30px) rgba(0,0,0,.65); }
+#stage.crt #crtfx { display: block; background: repeating-linear-gradient(0deg, rgba(0,0,0,.10) 0 1px, rgba(0,0,0,0) 1px 3px), radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(0,0,0,.28) 100%); border-radius: 3% / 5%; box-shadow: inset 0 0 calc(var(--u) * 20px) rgba(0,0,0,.4); }
 #ui { position: absolute; inset: 0; font-size: max(12px, calc(var(--u) * 9.5px)); pointer-events: none; }
 #ui [data-ui] { pointer-events: auto; }
 button.px, label.px { font: inherit; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--navy); background: var(--gul); border: 0; padding: .45em .8em; min-height: 48px; min-width: 48px; margin: .3em; box-shadow: 0 .22em 0 #c9962b, 0 0 0 .16em var(--navy); cursor: pointer; touch-action: manipulation; }
@@ -31,7 +31,8 @@ button.px.ramp { background: #ff3b30; color: #fff; box-shadow: 0 .22em 0 #8e1b2e
 .reduce button.px.ramp { animation: none; }
 #bar { position: absolute; left: 0; right: 0; bottom: 5.2%; display: flex; justify-content: center; gap: .2em; flex-wrap: nowrap; }
 #hudbtns { position: absolute; inset: 0; pointer-events: none; }
-#btnPause { position: absolute; right: 1%; top: 12%; opacity: .85; }
+#btnPause { position: absolute; left: calc(var(--u) * 440px); top: calc(var(--u) * 3px); width: 48px; height: 48px; min-width: 0; min-height: 0; margin: 0; padding: 0; font: 800 16px/1 ui-monospace, monospace; color: #fff; background: rgba(11,31,58,.45); border: 1px solid rgba(255,255,255,.35); border-radius: 8px; box-shadow: none; opacity: .9; letter-spacing: 0; }
+#btnPause:active { transform: none; background: rgba(11,31,58,.8); }
 #btnRampSide { position: absolute; right: 2%; bottom: 20%; font-size: 1.25em; min-height: 56px; }
 #btnSkip { position: absolute; left: 1%; bottom: 3%; }
 .panel { touch-action: pan-y; position: absolute; inset: 3% 4%; background: rgba(11,31,58,.95); border: .28em solid var(--gul); color: var(--sno); padding: 1.1em 1.4em; overflow: auto; text-align: center; box-shadow: 0 0 0 .2em var(--navy); }
@@ -73,22 +74,37 @@ button.px.ramp { background: #ff3b30; color: #fff; box-shadow: 0 .22em 0 #8e1b2e
 .cols { align-items: start; } .togs { align-content: start; } .togs button.px { min-height: 48px; height: auto; }
 
 @keyframes fadein { from { opacity: 0; } } .panel { animation: fadein .28s ease-out; }
-/* v2: knappestyring (A1) – multitouch, ≥ 56 px, venstrehendt speglar oppsettet */
-#pad { position: absolute; inset: 0; pointer-events: none; --bs: 64px; --bop: .85; }
+/* v2.1: knappestyring – ligg i viewport-ramma (ikkje i spelflata), slik at dei kan ligge i sidefelta. Multitouch, ≥ 56 px. Storleik/TUCK-side/spegling blir sett av app.js. */
+#pad { position: fixed; inset: 0; pointer-events: none; z-index: 3; --bh: 60px; --bw: 90px; --cs: 60px; --tw: 100px; --gap: 4px; --bop: .85; --mx: max(6px, env(safe-area-inset-right)); --my: max(6px, env(safe-area-inset-bottom)); --mxl: max(6px, env(safe-area-inset-left)); }
 #pad[hidden] { display: none; }
-#ui #pad[data-ui] { pointer-events: none; }
-#padL, #padR { position: absolute; bottom: max(6px, env(safe-area-inset-bottom)); display: grid; gap: 8px; pointer-events: none; }
-#padL { left: max(6px, env(safe-area-inset-left)); grid-template-columns: repeat(3, var(--bs)); grid-template-rows: repeat(2, var(--bs)); }
-#padR { right: max(6px, env(safe-area-inset-right)); grid-template-columns: repeat(4, var(--bs)); grid-auto-rows: var(--bs); }
-#pad.lh #padL { left: auto; right: max(6px, env(safe-area-inset-right)); } #pad.lh #padR { right: auto; left: max(6px, env(safe-area-inset-left)); }
-.pb { pointer-events: auto; touch-action: none; min-width: 56px; min-height: 56px; width: var(--bs); height: var(--bs); border-radius: 14px; border: 2px solid var(--navy); background: rgba(255,212,90,var(--bop)); color: var(--navy); font: 800 11px/1.1 ui-monospace, "Cascadia Mono", Consolas, monospace; text-transform: uppercase; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; -webkit-user-select: none; user-select: none; box-shadow: 0 3px 0 rgba(0,0,0,.4); cursor: pointer; }
+#padL { position: absolute; left: var(--mxl); bottom: var(--my); display: grid; grid-template-columns: repeat(3, var(--cs)); grid-template-rows: repeat(3, var(--cs)); gap: var(--gap); pointer-events: none; }
+#padL [data-btn=up] { grid-area: 1 / 2; } #padL [data-btn=left] { grid-area: 2 / 1; } #padL #ctr { grid-area: 2 / 2; } #padL [data-btn=right] { grid-area: 2 / 3; } #padL [data-btn=down] { grid-area: 3 / 2; }
+#padR { position: absolute; right: var(--mx); bottom: var(--my); width: var(--bw); display: flex; flex-direction: column; gap: var(--gap); pointer-events: none; }
+#pad .tuck { position: absolute; width: var(--tw); height: var(--bh); right: calc(var(--mx) + var(--bw) + var(--gap)); bottom: var(--my); }
+#pad #btnBoost { position: absolute; width: var(--tw); height: var(--bh); right: calc(var(--mx) + var(--bw) + var(--gap)); bottom: calc(var(--my) + var(--bh) + var(--gap)); }
+#pad #btnRamp { position: absolute; width: var(--tw); height: var(--bh); right: calc(var(--mx) + var(--bw) + var(--gap)); bottom: calc(var(--my) + 2 * (var(--bh) + var(--gap))); }
+/* TUCK-side «venstre»: ein brei knapp under pluss-krysset; RAMPAGE/BOOST ligg då der TUCK låg (høgre) */
+#pad.tl #padL { bottom: calc(var(--my) + var(--bh) + var(--gap)); }
+#pad.tl .tuck { right: auto; left: var(--mxl); width: calc(3 * var(--cs) + 2 * var(--gap)); }
+#pad.tl #btnBoost { bottom: var(--my); } #pad.tl #btnRamp { bottom: calc(var(--my) + var(--bh) + var(--gap)); }
+/* venstrehendt: speglar heile oppsettet inkl. TUCK */
+#pad.lh #padL { left: auto; right: var(--mx); } #pad.lh #padR { right: auto; left: var(--mxl); }
+#pad.lh .tuck { right: auto; left: calc(var(--mxl) + var(--bw) + var(--gap)); } #pad.lh #btnBoost, #pad.lh #btnRamp { right: auto; left: calc(var(--mxl) + var(--bw) + var(--gap)); }
+#pad.lh.tl .tuck { left: auto; right: var(--mx); } 
+.pb { pointer-events: auto; touch-action: none; min-width: 56px; min-height: 56px; border-radius: 14px; border: 2px solid var(--navy); background: rgba(255,212,90,var(--bop)); color: var(--navy); font: 800 13px/1.1 ui-monospace, "Cascadia Mono", Consolas, monospace; text-transform: uppercase; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; -webkit-user-select: none; user-select: none; box-shadow: 0 3px 0 rgba(0,0,0,.4); cursor: pointer; letter-spacing: .02em; }
+.pb > * { pointer-events: none; }
+.pb b { font-size: 20px; line-height: 1; font-weight: 800; } .pb s { text-decoration: none; font-size: 11px; font-weight: 800; opacity: .8; letter-spacing: .06em; } .pb i { font-style: normal; font-size: 13px; }
+#padR .pb { width: 100%; height: var(--bh); } #padL .pb { width: var(--cs); height: var(--cs); }
 .pb[hidden] { display: none !important; }
 .pb.on { transform: translateY(2px); filter: brightness(1.25); outline: 3px solid #fff; }
-.pb.off { opacity: .38; background: repeating-linear-gradient(45deg, rgba(120,130,150,.55) 0 5px, rgba(60,70,90,.55) 5px 10px); color: #dfe7f3; }
-.pb.mv { background: rgba(30,111,168,var(--bop)); color: #fff; font-size: 20px; } .pb.tk { background: rgba(255,255,255,var(--bop)); }
-.pb.wide { grid-column: span 2; width: auto; } .pb.jump { grid-column: 1 / -1; width: auto; height: calc(var(--bs) * 1.25); font-size: 20px; background: rgba(200,55,45,var(--bop)); color: #fff; }
-.pb.ramp { background: rgba(255,59,48,var(--bop)); color: #fff; animation: puls .5s infinite alternate; } .pb.bst { background: rgba(159,232,112,var(--bop)); }
-.pb i { font-style: normal; font-size: 15px; } #padTop { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; } #padTop .pb { flex: 1; width: auto; }
+.pb.mv { background: rgba(30,111,168,var(--bop)); color: #fff; }
+.pb.tk { background: rgba(255,255,255,var(--bop)); }
+.pb.tk.air { background: rgba(255,212,90,var(--bop)); border-color: #fff; box-shadow: 0 0 0 2px #ffd45a, 0 0 12px 2px rgba(255,212,90,.85), 0 3px 0 rgba(0,0,0,.4); }
+.pb.tuck { background: rgba(159,232,112,var(--bop)); }
+.pb.ramp { background: rgba(255,59,48,var(--bop)); color: #fff; animation: puls .5s infinite alternate; } .reduce .pb.ramp { animation: none; }
+.pb.bst { background: rgba(159,232,112,var(--bop)); }
+#ctr { display: flex; align-items: center; justify-content: center; gap: 3px; pointer-events: none; }
+#ctr i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.35); border: 1px solid rgba(11,31,58,.8); display: block; } #ctr i.on { background: #ffd45a; }
 body.cb .pb.tk { outline: 2px dotted #ff8a1f; } body.cb .pb.ramp { background: rgba(255,138,31,var(--bop)); }
 #rbar { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: center; align-items: center; gap: .6em; background: rgba(11,31,58,.85); color: #ff6bd6; font-weight: 800; padding: .2em; z-index: 4; } #rbar[hidden] { display: none; }
 .jbar { position: relative; width: 11em; height: 1.1em; background: #0b1f3a; border: .1em solid #3a4a66; text-align: left; } .jbar i { display: block; height: 100%; } .jbar b { position: absolute; right: .3em; top: 0; font-size: .9em; }
@@ -100,7 +116,7 @@ body[data-tsize="L"] #ui { font-size: max(14px, calc(var(--u) * 11.5px)); } body
 </head>
 <body>
 <div id="wrap">
-  <div id="stage" class="crt">
+  <div id="stage">
     <canvas id="spel" width="640" height="360" aria-label="Spelflate: Rindabotn Rampage"></canvas>
     <div id="crtfx"></div>
     <div id="ui">
@@ -118,30 +134,28 @@ body[data-tsize="L"] #ui { font-size: max(14px, calc(var(--u) * 11.5px)); } body
         <button type="button" class="px ramp" id="btnRampSide" data-ui data-act="ramp" hidden>RAMPAGE!</button>
         <button type="button" class="px sec" id="btnSkip" data-ui data-act="skipBonus" hidden>HOPP OVER</button>
       </div>
-      <div id="pad" data-ui hidden>
-<div id="padL">
-<button type="button" class="pb mv" data-btn="up" aria-label="Rad opp">▲</button>
-<button type="button" class="pb wide" data-btn="tuck" aria-label="Tuck: meir fart, mindre kontroll">TUCK</button>
-<button type="button" class="pb mv" data-btn="down" aria-label="Rad ned">▼</button>
-<button type="button" class="pb mv" data-btn="left" aria-label="Len bakover">◄</button>
-<button type="button" class="pb mv" data-btn="right" aria-label="Len framover">►</button>
-</div>
-<div id="padR">
-<div id="padTop">
-<button type="button" class="pb ramp" id="btnRamp" data-btn="rampage" aria-label="Rampage" hidden>RAMPAGE</button>
-<button type="button" class="pb bst" id="btnBoost" data-btn="boost" aria-label="Boost" hidden>BOOST<i></i></button>
-</div>
-<button type="button" class="pb tk off" data-btn="back" data-trk aria-label="Backflip">BACK<br>FLIP</button>
-<button type="button" class="pb tk off" data-btn="front" data-trk aria-label="Frontflip">FRONT<br>FLIP</button>
-<button type="button" class="pb tk off" data-btn="spin" data-trk aria-label="360">360<i>►</i></button>
-<button type="button" class="pb tk off" data-btn="grab" data-trk aria-label="Grab">GRAB</button>
-<button type="button" class="pb jump" data-btn="jump" aria-label="Hopp">HOPP</button>
-</div>
-</div>
-<div id="rbar" data-ui hidden><span id="rbarT"></span><button type="button" class="px sec" data-act="replayEnd">LUKK</button></div>
+      <div id="rbar" data-ui hidden><span id="rbarT"></span><button type="button" class="px sec" data-act="replayEnd">LUKK</button></div>
 <div id="panel" class="panel" data-ui hidden></div>
       <div id="toast" hidden></div>
     </div>
+  </div>
+</div>
+<div id="pad" hidden>
+  <div id="padL">
+    <button type="button" class="pb mv" data-btn="up" aria-label="Rad opp (fjernare rad)"><b>▲</b><s>RAD</s></button>
+    <button type="button" class="pb mv" data-btn="left" aria-label="Len bakover"><b>◄</b><s>LEN</s></button>
+    <div id="ctr" aria-hidden="true"></div>
+    <button type="button" class="pb mv" data-btn="right" aria-label="Len framover"><b>►</b><s>LEN</s></button>
+    <button type="button" class="pb mv" data-btn="down" aria-label="Rad ned (nærare rad)"><b>▼</b><s>RAD</s></button>
+  </div>
+  <button type="button" class="pb tuck" data-btn="tuck" aria-label="Tuck: meir fart, mindre kontroll"><span>TUCK</span><s>HALD</s></button>
+  <button type="button" class="pb ramp" id="btnRamp" data-btn="rampage" aria-label="Rampage" hidden><span>RAMPAGE</span></button>
+  <button type="button" class="pb bst" id="btnBoost" data-btn="boost" aria-label="Boost" hidden><span>BOOST</span><i></i></button>
+  <div id="padR">
+    <button type="button" class="pb tk" data-btn="back" data-trk aria-label="Backflip (pop og backflip)"><span>BACK</span><s>FLIP</s></button>
+    <button type="button" class="pb tk" data-btn="front" data-trk aria-label="Frontflip (pop og frontflip)"><span>FRONT</span><s>FLIP</s></button>
+    <button type="button" class="pb tk" data-btn="spin" data-trk aria-label="360 (pop og 360)"><span>360</span><i>►</i></button>
+    <button type="button" class="pb tk" data-btn="grab" data-trk aria-label="Grab (berre hopp, eller grab i lufta)"><span>GRAB</span><s>HOPP</s></button>
   </div>
 </div>
 <div id="snu"><b>⟳</b><span>SNU TELEFONEN</span></div>
