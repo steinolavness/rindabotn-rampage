@@ -17,7 +17,7 @@ Gradar: **sikker** = stadfesta i minst éi kjelde som er lenkja til · **truleg*
 | 9 | **Vardafjellet** | Fjell på ca. 1 000 moh. Trakka spor frå toppen av trekket går hit. «Skråninga under Vardafjellet» er nemnd som matpausestad. | [ut.no/turforslag/116034](https://ut.no/turforslag/116034/flott-utsikt-i-vilt-og-alpint-fjellandskap); [ut.no/turforslag/116121](https://ut.no/turforslag/116121/skitur-til-blafjellet-1397-moh) | sikker | c_varda (motbakke), bakgrunn 0,1–0,25× | Låg, brei rygg med eit lite varde |
 | 10 | **Kambafjellet** | 1 220 moh. Ryggen frå Vardafjellet går dit; «slakk stigning langs ein vid rygg opp mot varden». | [prohiker.no](https://www.prohiker.no/turkatalog/blafjellet-1397-hodlekve); [sogndalskisenter.no/toppturar](https://www.sogndalskisenter.no/toppturar) | sikker | c_kamba (motbakke) | Brei, kvit rygg mot kvitt lys |
 | 11 | **Blåfjellet med varde** | 1 397 moh. Toppvarde. Utsyn mot Hurrungane, Falketind, Fresvikbreen og Bleia. Skaret mellom Kambafjellet og Blåfjellet er nemnt. | [prohiker.no](https://www.prohiker.no/turkatalog/blafjellet-1397-hodlekve); [ut.no/turforslag/116034](https://ut.no/turforslag/116034/flott-utsikt-i-vilt-og-alpint-fjellandskap); [visit sognefjord](https://www.sognefjord.no/listing/bl%c3%a5fjellet-topptur-sogndal/645120306/) | sikker | c_skar (sikksakk), c_blaa (siste kneika), gull-palett | Steinvarde med raud vimpel; fargerik himmel med taggete fjell i det fjerne |
-| 12 | **Gunvordalen med parkering** | **Ikkje stadfesta** i kjeldene mine. Namnet er gitt av oppdraget. | – (ingen treff) | **usikker** | Gunvordalen-linja (offpiste) og skibuss-start | Open, bratt linje med stup; liten parkering med fargerike bilar |
+| 12 | **Gunvordalen med parkering (spelnamn i v2: «Gunnerun»)** | **Ikkje stadfesta** i kjeldene mine. Namnet er gitt av oppdraget. | – (ingen treff) | **usikker** | Gunvordalen-linja (offpiste) og skibuss-start | Open, bratt linje med stup; liten parkering med fargerike bilar |
 | 13 | **Røde Kors-hytta og garasjen ved skiheisen** | **Ikkje stadfesta.** UT.no nemner «Rødekors-kassen» på ruta frå SIL-hytta mot Stedjekammen, men ikkje ei hytte eller garasje. *Tolking:* pulk-/akebrett-nedkøyring forbi ei raud Røde Kors-hytte og ein garasje. | [ut.no/turforslag/116034](https://ut.no/turforslag/116034/flott-utsikt-i-vilt-og-alpint-fjellandskap) (berre «Rødekors-kassen») | **usikker (tolking)** | Rødekorspulken (finale), stadlag | Raud hytte med kvitt kors-merke (original teikning) og ein garasje med rille-port; snømenn som hinder |
 | 14 | **Britabu** | «Britastein/Britabu» er nemnt som mål på ryggen sørover. Ved Britasteinen møter ein merka langrennsløype. | [sogndalskisenter.no/toppturar](https://www.sogndalskisenter.no/toppturar); [sognefjord.no](https://www.sognefjord.no/listing/bl%c3%a5fjellet-topptur-sogndal/645120306/) | truleg (namn) · usikker (utsjånad) | Berre nemnt i spelet (ikkje teikna) | – |
 | 15 | **Sogndalsfjorden og fjella frå toppen** | Frå Blåfjellet er det utsyn mot Hurrungane, Falketind, Fresvikbreen og Bleia sør for Sognefjorden. Sogndalsfjorden sjølv er ikkje nemnd frå toppen. | [ut.no/turforslag/116121](https://ut.no/turforslag/116121/skitur-til-blafjellet-1397-moh) | truleg | Bakgrunn i alle strekk (0,05–0,1×) | Blågrå, taggete rygglinjer i lag |
@@ -30,3 +30,21 @@ Gradar: **sikker** = stadfesta i minst éi kjelde som er lenkja til · **truleg*
 - All teikning (fargar, former, bygningar, maskinar) er eigne stiliseringar. Ingen foto eller logoar er brukte.
 - Heile fysikken, hindera, bonusrundane og rivalane er oppfunne for spelet.
 - «Sjekk varsom.no»: spelet gir aldri skredråd. Kjeldene nemner skredfare (t.d. skisenteret sine sider om toppturar), og spelet viser berre merknaden «Spel, ikkje turplanlegging. Sjekk varsom.no før ekte fjellturar.»
+
+
+### Nye element i v2 (fiksjon, ikkje påstått å finnast)
+Alle rader under er **usikker/stilisert**: dei er spelelement, ikkje stader eller anlegg. Ingen kjelde er knytt til dei, og ingen av dei skal lesast som påstand om at noko slikt finst ved Sogndal Skisenter. Berre namn som alt står i tabellen over har kjelde.
+
+| # | Element | Skildring i spelet | Sikkerheit | Merknad |
+|---|---|---|---|---|
+| 20 | **Slopestyle-parken** | Samanhengande line med rails, hopp og rytme, dommarkort. | **usikker (fiksjon)** | Skisenteret har ikkje vorte stadfesta å ha ein slik park i kjeldene mine. Namnet er spelnamn. |
+| 21 | **Bomb Hill** | Svært bratt, nesten rett nedfart med fartsfelt og bomb-sone. | **usikker (fiksjon)** | Namnet kjem frå oppdraget. Ingen kjelde. Teikna som open, bratt bakke. |
+| 22 | **Gunnerun** | Gunvordalen-linja vidareutvikla: drops (5–15 m), bratte sider, tettare skog, 5 rader. | **usikker (tolking)** | «gunnerun» er tolka som ei vidareutvikling av Gunvordalen-linja (sjølv usikker, rad 12). |
+| 23 | **Hodlekveskogen i v2** | Tettare skog, bjørkestammer som naturlege rails (5 rader). | **usikker** | Namnet «Hodlekveskogen» er alt usikkert (rad 5). Rails på bjørkestammer er eit spelval. |
+| 24 | **Rails** (rett, ned, kinka, boks, gjerde, bjørkestamme) | Skinner å grinde på, kontrastfargar mot snø. | **usikker (fiksjon)** | Spelelement. Det er ikkje påstått at slike står ved Hodlekve. |
+| 25 | **Hopptypar** (kicker, table, Big Jump, step-up/down, gap, double, hip, rollers, drop, sidevegg, trakkemaskin-hopp) | Stilisert hoppvokabular. | **usikker (fiksjon)** | Trakkemaskina er sikker (rad 17), men trakkemaskin-hopp er humor og fiksjon. |
+| 26 | **Lysløype og nordlys** | Ikkje innført i v2 (B1 «Kveldsøkt» er droppa, sjå RAPPORT.md). Nordlys-effekt finst berre på pulk-strekket (månenatt). | **usikker (stilisert)** | Skisenteret har lysløype ifølgje oppgåva, men utsjånaden er fri teikning. |
+| 27 | **Kompisar og gjeng** | Fiktive figurar med oppdikta namn. | **usikker (fiksjon)** | Ingen ekte personar. |
+| 28 | **Tilskodarar langs Bomb Hill** | Figurar som heiar langs løypa. | **usikker (fiksjon)** | Rein dekor. |
+
+Spelmerknaden «Spel, ikkje turplanlegging. Sjekk varsom.no før ekte fjellturar.» er behalden. Ingen snøskred eller skredfare finst som mekanikk.

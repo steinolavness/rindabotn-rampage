@@ -1,14 +1,14 @@
 # Uttrykk og ordforråd – Rindabotn Rampage
 
-Kontrollert mot nettet 31.12.2026. Spelet har 29 dokumenterte uttrykk (liste under) og 153 replikkar (79 med uttrykk, 2 med dialekttrekk, 72 forslag; 66 av 153 har eit dialektmerke, 23 av 29 uttrykk er i bruk). Kvar replikk har ein markør:
-
-- **uttrykk** – inneheld eit uttrykk frå lista under,
+Kontrollert mot nettet 31.12.2026 (v1-lista). **v2 la ikkje til nye dokumenterte uttrykk og har ikkje køyrt nye nettsøk**; alle 29 uttrykk er dei same som i v1. Spelet har no **531 replikkar** i alt (v1: 153 · gjengen: 216 enkeltreplikkar · 60 samtalepar med 132 replikkar · 30 dommarkommentarar). Av desse er 160 merkte `uttrykk`, 3 `trekk` og 368 `forslag`; 20 av dei 29 uttrykka er i bruk i minst éi replikk (merkinga er maskinell: ho følgjer regex-treff mot lista, og eit treff på t.d. «pao» gir `uttrykk`). **Av dei 378 nye v2-replikkane (216 + 132 + 30) er 81 `uttrykk`, 1 `trekk` og 296 `forslag`, altså kreativ blanding utan kjelde.** Dei bør lesast av ein lokalkjend. Kvar replikk har ein markør:
+-  **uttrykk** – inneheld eit uttrykk frå lista under,
 - **trekk** – byggjer på eit dokumentert dialekttrekk (ao-lyd, a-infinitiv, i-ending, -adn/-edn, dl, dn),
 - **forslag** – kreativ blanding, ikkje dokumentert som uttrykk.
 
 Replikkar med ein nabobygd sitt uttrykk (Hafslo, Vik) får `stad` og blir ikkje presenterte som sogndalsk. Same replikk blandar aldri *kest* og *kelais*. Maks éi setning per boble.
 
-**Viktig:** Lista bør lesast gjennom av ein lokalkjend før spelet blir delt. Eg har ikkje verifisert uttale eller dagleg bruk, berre at orda og trekka er dokumenterte.
+**Ordsamlinga i spelet (v2)** viser kvart uttrykk du møter, med tyding, stad og sikkerheitsgrad frå tabellen under. Uttrykk nr. 1 («Stao no pao») blir òg opna av gjengkoret.
+  **Viktig:** Lista bør lesast gjennom av ein lokalkjend før spelet blir delt. Eg har ikkje verifisert uttale eller dagleg bruk, berre at orda og trekka er dokumenterte.
 
 | # | Uttrykk | Tyding | Stad | Kjelde | Sikkerheit |
 |---|---|---|---|---|---|
@@ -49,3 +49,8 @@ Dialektbasen for Sogndal (UiB) lister seks variablar: a-infinitiv, ao-lyd, i-end
 - Namn på rivalane (Jentao-Jorun, Kelais-Kjetil, Maonaskin-Magne, Saftkokar-Sigurd, Hi-sio-Halvor) er oppdikta, bygde av uttrykka over. Ingen skal vere ekte personar.
 - Triksnamna (Fosshaugflipp, Dalalåven-dykk, Kalvavatn-kvervel, Rindabotn-rull, Hodlekve-hekta m.fl.) er oppdikta med sogndalsk klang.
 - «Rødekorspulken» er ei tolking (sjå `elementtabell.md`, rad 13).
+
+### Nye namn i v2 (alle oppdikta, `forslag`)
+- Kompisar: Baot-Birger, Soli-Solveig, Gjedne-Geir, Pao-Pål, Fosshaug-Frøydis, Laussnø-Lars, Trikkeskinne-Trine og Dalalåven-Dag. Dei er bygde på uttrykka i tabellen og skal ikkje vere ekte personar.
+- Nye triksnamn (Fjordane-540, Hodlekve-720, Dalalåven-cork, Stilledal-cork 720, Fosshaug-trippel, Kvervel-grab, Rull-grab, Stao-cork-grab, Salto-rull, Dobbeldykk-grab, Gjengflipp, Hodlekve-720-grab) og rail-trikset «Fosshaug-femti», «Sidestong-slide», «Nese-slide», «Hale-slide», «Skinne-sving» er oppdikta med sogndalsk klang.
+- Replikkar med nabobygder sine uttrykk (Hafslo, Vik) har stadsmerking i data (`stad`), og testen N7 feilar om ein replikk med slike uttrykk manglar `stad`.
